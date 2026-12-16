@@ -1,19 +1,15 @@
 {% if profile.projects %}
 <section class="section" id="projects" aria-labelledby="projects-title">
-  <div class="section-head">
+  <div class="section-head reveal">
     <h2 id="projects-title">Featured Projects</h2>
   </div>
   <div class="project-grid">
     {% for project in profile.projects %}
-    <article class="project">
-      <div class="project__head">
-        <h3>{{ project.name or "Project" }}</h3>
-        {% if project.link %}
-        <a class="project__link" href="{{ project.link | safe_url }}" target="_blank" rel="noopener noreferrer">View ↗</a>
-        {% endif %}
-      </div>
+    <article class="project reveal" style="--reveal-delay: {{ loop.index0 * 90 }}ms">
+      <span class="project__index" aria-hidden="true">{{ "%02d" | format(loop.index) }}</span>
+      <h3>{{ project.name or "Project" }}</h3>
       {% if project.description %}
-      <p>{{ project.description }}</p>
+      <p class="project__desc">{{ project.description }}</p>
       {% endif %}
       {% if project.tech %}
       <ul class="chips" aria-label="Technologies">
@@ -21,6 +17,16 @@
         <li>{{ tech }}</li>
         {% endfor %}
       </ul>
+      {% endif %}
+      {% if project.link %}
+      <div class="project__footer">
+        <a class="project__link" href="{{ project.link | safe_url }}" target="_blank" rel="noopener noreferrer">
+          <span>View project</span>
+          <span class="project__arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg>
+          </span>
+        </a>
+      </div>
       {% endif %}
     </article>
     {% endfor %}

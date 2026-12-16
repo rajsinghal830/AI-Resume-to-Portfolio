@@ -41,8 +41,14 @@ PDF upload → validate + extract text (PyMuPDF) → Gemini structured JSON
 - **Strict, grounded extraction** — empty values instead of guesses; bullets copied rather
   than paraphrased; links only when present in the resume; one automatic repair retry if the
   model returns malformed JSON.
-- **Self-contained output** — the downloaded `*-portfolio.html` works offline, includes print
-  styles, and adapts from desktop to 390 px mobile.
+- **Premium portfolio template** — editorial hero with contact card and CTA links, sticky
+  navbar with smooth scroll and active-section highlighting, light/dark theme toggle that
+  respects `prefers-color-scheme` with no load flash, vertical experience timeline, project
+  cards with tech chips, hover lift and links, grouped skill chips, and subtle scroll-reveal
+  animation that respects `prefers-reduced-motion`.
+- **Self-contained output** — the downloaded `*-portfolio.html` works offline with inline CSS
+  and vanilla JavaScript only, includes print-friendly styles, and adapts from desktop to
+  390 px mobile.
 - **Safe rendering** — Jinja2 autoescaping plus a `safe_url` filter that only allows
   `http`/`https` links, so resume text cannot inject scripts or `javascript:` URLs.
 
@@ -139,10 +145,15 @@ Generation used a scripted fake Gemini response, so no API key or real model out
 | --- | --- |
 | <img src="samples/screenshots/ui-success-mobile.png" alt="Mobile width toggle in the preview workspace" width="440"> | <img src="samples/screenshots/ui-success-phone.png" alt="Preview screen on a 390 px viewport" width="160"> |
 
-The generated portfolio itself (real Jinja2 template, fixture data):
-[desktop](samples/screenshots/portfolio-alex-desktop.png) ·
-[mobile](samples/screenshots/portfolio-alex-mobile.png) ·
-[sparse resume](samples/screenshots/portfolio-priya-desktop.png).
+The generated portfolio itself (real Jinja2 template rendered from `profile_full.json` and
+`profile_sparse.json` at 1440 px and 390 px, light and dark):
+
+| Full resume | Sparse resume |
+| --- | --- |
+| <img src="samples/screenshots/portfolio-alex-desktop.png" alt="Full resume portfolio at 1440 px, light theme" width="440"> | <img src="samples/screenshots/portfolio-priya-desktop.png" alt="Sparse resume portfolio at 1440 px, light theme" width="440"> |
+| <img src="samples/screenshots/portfolio-alex-desktop-dark.png" alt="Full resume portfolio at 1440 px, dark theme" width="440"> | <img src="samples/screenshots/portfolio-priya-desktop-dark.png" alt="Sparse resume portfolio at 1440 px, dark theme" width="440"> |
+| <img src="samples/screenshots/portfolio-alex-mobile.png" alt="Full resume portfolio at 390 px, light theme" width="180"> | <img src="samples/screenshots/portfolio-priya-mobile.png" alt="Sparse resume portfolio at 390 px, light theme" width="180"> |
+| <img src="samples/screenshots/portfolio-alex-mobile-dark.png" alt="Full resume portfolio at 390 px, dark theme" width="180"> | <img src="samples/screenshots/portfolio-priya-mobile-dark.png" alt="Sparse resume portfolio at 390 px, dark theme" width="180"> |
 
 **Error states:** [not a PDF](samples/screenshots/ui-error-type.png) ·
 [larger than 5 MB](samples/screenshots/ui-error-size.png) ·
@@ -305,6 +316,24 @@ backend:
   resume hides empty sections in the preview.
 - Result: 41 checks passed; screenshots are in `samples/screenshots/ui-*.png`.
 
+### Portfolio template checks
+
+The rendered `profile_full.json` and `profile_sparse.json` portfolios were checked in Chrome
+at 1440 px and 390 px in both themes:
+
+- **Behaviour:** 43 checks passed — system theme detection, toggle, `localStorage` persistence
+  across reload, following system theme changes, sticky header, active nav with
+  `aria-current`, anchor targets clearing the sticky header, smooth-scroll offset sync on
+  resize, reveal on scroll, project hover lift, reduced-motion, no-JS fallback, print media
+  (white background even from dark theme), sparse nav and hidden sections.
+- **Visual:** 8 screenshots (full/sparse × 1440/390 × light/dark) plus mobile detail views,
+  hover state, and a 3-page A4 print PDF. No horizontal overflow, no console errors, no
+  un-revealed content after scrolling.
+- **Contrast:** all foreground/background token pairs pass WCAG AA (lowest 5.09:1).
+- **Self-contained audit:** 0 external scripts, stylesheets, `@import`s, or asset URLs.
+
+`pytest -q` passes all 14 backend tests after the redesign.
+
 > The Playwright script and fake-Gemini harness are temporary verification tools and are not
 > part of the repository. The LLM path was exercised end-to-end with a scripted fake response
 > (retry, invalid output, and insufficient-data paths included).
@@ -328,8 +357,13 @@ API after changing `backend/.env` so new settings are loaded.
   previous output and the validation error, truncated to keep prompts small.
 - **In-memory store.** Generated portfolios live in a thread-safe dict keyed by `uuid4().hex`.
   This keeps the assessment deployable as a single process; restarting the API clears them.
-- **No external assets.** Fonts are system stacks, icons are inline SVG/data URIs, and the small
-  amount of interaction (anchor navigation) is pure CSS/HTML. The file opens offline.
+- **No external assets.** Fonts are system stacks, icons are inline SVG/data URIs, and all
+  styles and the theme/nav/reveal script are inlined from Jinja2 partials. No CDN, no font
+  files, no third-party requests — the downloaded file opens offline.
+- **No theme flash.** A tiny inline script in `<head>` sets `data-theme` (saved choice, else
+  `prefers-color-scheme`) before the stylesheet paints, and a CSS media-query fallback covers
+  JavaScript-disabled viewers. With JS disabled the page still renders fully; the toggle is
+  hidden and reveal animations never hide content.
 - **Frontend state is a small state machine.** `App.tsx` owns `result` / `isGenerating` /
   `error`; the upload screen and preview workspace are separate views, and an in-flight ref
   blocks duplicate Generate requests. Progress steps are time-based because `/api/generate`

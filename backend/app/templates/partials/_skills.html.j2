@@ -1,15 +1,15 @@
 {% if profile.skills %}
 <section class="section" id="skills" aria-labelledby="skills-title">
-  <div class="section-head">
+  <div class="section-head reveal">
     <h2 id="skills-title">Technical Skills</h2>
   </div>
   <div class="skills">
     {% for group in profile.skills %}
-    <div class="skill-row">
+    <div class="skill-group reveal" style="--reveal-delay: {{ loop.index0 * 80 }}ms">
       {% if group.category %}
-      <h3>{{ group.category }}</h3>
+      <h3 class="skill-group__title">{{ group.category }}</h3>
       {% endif %}
-      <ul class="chips chips--large" aria-label="{% if group.category %}{{ group.category }}{% else %}Skills{% endif %}">
+      <ul class="chips chips--skills" aria-label="{{ group.category or 'Skills' }}">
         {% for skill in group.items %}
         <li>{{ skill }}</li>
         {% endfor %}

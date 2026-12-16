@@ -1,24 +1,26 @@
 {% from "partials/_macros.html.j2" import date_range %}
 {% if profile.experience %}
 <section class="section" id="experience" aria-labelledby="experience-title">
-  <div class="section-head">
+  <div class="section-head reveal">
     <h2 id="experience-title">Experience</h2>
   </div>
-  <div class="timeline">
+  <ol class="timeline">
     {% for job in profile.experience %}
-    <article class="timeline__item">
+    <li class="timeline__item reveal" style="--reveal-delay: {{ loop.index0 * 90 }}ms">
       <span class="timeline__marker" aria-hidden="true"></span>
-      <div class="timeline__body">
+      <article class="timeline__card">
         <div class="timeline__top">
-          <h3 class="timeline__role">{{ job.role or job.company or "Experience" }}</h3>
+          <div class="timeline__heading">
+            <h3 class="timeline__role">{{ job.role or job.company or "Experience" }}</h3>
+            {% if job.role and job.company %}
+            <p class="timeline__company">{{ job.company }}{% if job.location %} <span class="timeline__dot" aria-hidden="true">&middot;</span> <span class="timeline__location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>{{ job.location }}</span>{% endif %}</p>
+            {% elif job.location %}
+            <p class="timeline__company"><span class="timeline__location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>{{ job.location }}</span></p>
+            {% endif %}
+          </div>
           {% set dates = date_range(job.start, job.end) %}
-          {% if dates %}<span class="chip">{{ dates }}</span>{% endif %}
+          {% if dates %}<span class="meta-chip">{{ dates }}</span>{% endif %}
         </div>
-        {% if job.role and job.company %}
-        <p class="timeline__company">{{ job.company }}{% if job.location %} · {{ job.location }}{% endif %}</p>
-        {% elif job.location %}
-        <p class="timeline__company">{{ job.location }}</p>
-        {% endif %}
         {% if job.bullets %}
         <ul class="bullets">
           {% for bullet in job.bullets %}
@@ -26,9 +28,9 @@
           {% endfor %}
         </ul>
         {% endif %}
-      </div>
-    </article>
+      </article>
+    </li>
     {% endfor %}
-  </div>
+  </ol>
 </section>
 {% endif %}
