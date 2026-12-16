@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: resume-to-portfolio-api
+    name: ai-resume-to-portfolio-api
     runtime: python
     plan: free
     rootDir: backend
