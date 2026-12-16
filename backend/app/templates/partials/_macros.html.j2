@@ -1,0 +1,3 @@
+{% macro date_range(start, end) -%}
+{%- if start and end -%}{{ start }} – {{ end }}{%- elif start -%}{{ start }}{%- elif end -%}{{ end }}{%- endif -%}
+{%- endmacro %}

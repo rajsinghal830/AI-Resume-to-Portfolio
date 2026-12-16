@@ -1,0 +1,26 @@
+{% if profile.contact or profile.links %}
+<section class="contact" id="contact" aria-labelledby="contact-title">
+  <div class="contact__inner">
+    <div>
+      <p class="kicker">{% if profile.contact %}Contact{% else %}Profiles{% endif %}</p>
+      <h2 id="contact-title">{% if profile.contact %}Get in touch{% else %}Find me online{% endif %}</h2>
+      {% if profile.contact and (profile.contact.phone or profile.contact.location) %}
+      <p class="contact__meta">
+        {% if profile.contact.phone %}
+        {% if phone_href %}<a href="tel:{{ phone_href }}">{{ profile.contact.phone }}</a>{% else %}<span>{{ profile.contact.phone }}</span>{% endif %}
+        {% endif %}
+        {% if profile.contact.location %}<span>{{ profile.contact.location }}</span>{% endif %}
+      </p>
+      {% endif %}
+    </div>
+    <div class="contact__actions">
+      {% if profile.contact and profile.contact.email %}
+      <a class="btn btn--primary" href="mailto:{{ profile.contact.email }}">Email me</a>
+      {% endif %}
+      {% for link in profile.links %}
+      <a class="btn btn--ghost" href="{{ link.url | safe_url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}

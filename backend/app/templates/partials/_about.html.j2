@@ -1,0 +1,10 @@
+{% if profile.about %}
+<section class="section" id="about" aria-labelledby="about-title">
+  <div class="section-head">
+    <h2 id="about-title">About</h2>
+  </div>
+  <div class="about__body">
+    <p>{{ profile.about }}</p>
+  </div>
+</section>
+{% endif %}

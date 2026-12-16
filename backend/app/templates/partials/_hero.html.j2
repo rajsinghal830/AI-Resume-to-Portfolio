@@ -1,0 +1,56 @@
+<section class="hero" id="top">
+  <div class="wrap hero__inner{% if not profile.contact and not profile.links %} hero__inner--solo{% endif %}">
+    <div class="hero__text">
+      <p class="hero__eyebrow">Portfolio</p>
+      {% if profile.name %}
+      <h1>{{ profile.name }}</h1>
+      {% elif profile.headline %}
+      <h1>{{ profile.headline }}</h1>
+      {% else %}
+      <h1>Portfolio</h1>
+      {% endif %}
+      {% if profile.name and profile.headline %}
+      <p class="hero__headline">{{ profile.headline }}</p>
+      {% endif %}
+    </div>
+
+    {% if profile.contact or profile.links %}
+    <aside class="hero__card" aria-label="Contact">
+      <h2>{% if profile.contact %}Contact{% else %}Profiles{% endif %}</h2>
+      {% if profile.contact %}
+      <ul class="contact-list">
+        {% if profile.contact.email %}
+        <li class="contact-list__item">
+          <span class="contact-list__label">Email</span>
+          <a href="mailto:{{ profile.contact.email }}">{{ profile.contact.email }}</a>
+        </li>
+        {% endif %}
+        {% if profile.contact.phone %}
+        <li class="contact-list__item">
+          <span class="contact-list__label">Phone</span>
+          {% if phone_href %}
+          <a href="tel:{{ phone_href }}">{{ profile.contact.phone }}</a>
+          {% else %}
+          <span>{{ profile.contact.phone }}</span>
+          {% endif %}
+        </li>
+        {% endif %}
+        {% if profile.contact.location %}
+        <li class="contact-list__item">
+          <span class="contact-list__label">Location</span>
+          <span>{{ profile.contact.location }}</span>
+        </li>
+        {% endif %}
+      </ul>
+      {% endif %}
+      {% if profile.links %}
+      <div class="link-pills{% if profile.contact %} link-pills--divided{% endif %}">
+        {% for link in profile.links %}
+        <a class="pill" href="{{ link.url | safe_url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </aside>
+    {% endif %}
+  </div>
+</section>

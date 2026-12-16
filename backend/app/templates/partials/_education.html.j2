@@ -1,0 +1,26 @@
+{% from "partials/_macros.html.j2" import date_range %}
+{% if profile.education %}
+<section class="section" id="education" aria-labelledby="education-title">
+  <div class="section-head">
+    <h2 id="education-title">Education</h2>
+  </div>
+  <div class="edu-grid">
+    {% for edu in profile.education %}
+    <article class="edu">
+      {% set heading = edu.degree or edu.field or edu.institution or "Education" %}
+      <div class="edu__head">
+        <h3>{{ heading }}</h3>
+        {% set dates = date_range(edu.start, edu.end) %}
+        {% if dates %}<span class="chip">{{ dates }}</span>{% endif %}
+      </div>
+      {% if edu.institution and edu.institution != heading %}
+      <p class="edu__inst">{{ edu.institution }}</p>
+      {% endif %}
+      {% if edu.details %}
+      <p class="edu__details">{{ edu.details }}</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

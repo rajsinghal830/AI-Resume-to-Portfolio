@@ -1,0 +1,29 @@
+{% if profile.projects %}
+<section class="section" id="projects" aria-labelledby="projects-title">
+  <div class="section-head">
+    <h2 id="projects-title">Featured Projects</h2>
+  </div>
+  <div class="project-grid">
+    {% for project in profile.projects %}
+    <article class="project">
+      <div class="project__head">
+        <h3>{{ project.name or "Project" }}</h3>
+        {% if project.link %}
+        <a class="project__link" href="{{ project.link | safe_url }}" target="_blank" rel="noopener noreferrer">View ↗</a>
+        {% endif %}
+      </div>
+      {% if project.description %}
+      <p>{{ project.description }}</p>
+      {% endif %}
+      {% if project.tech %}
+      <ul class="chips" aria-label="Technologies">
+        {% for tech in project.tech %}
+        <li>{{ tech }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

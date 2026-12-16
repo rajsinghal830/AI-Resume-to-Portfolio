@@ -1,0 +1,31 @@
+{
+  "name": "Priya Nair",
+  "headline": "Frontend Developer",
+  "about": null,
+  "contact": {
+    "email": "priya.nair@example.com",
+    "phone": "+91 90000 12345",
+    "location": "Chennai, India"
+  },
+  "links": [],
+  "education": [
+    {
+      "institution": "University of Madras, Chennai",
+      "degree": "B.Sc. Computer Science",
+      "field": null,
+      "start": "2019",
+      "end": "2022",
+      "details": "8.1/10"
+    }
+  ],
+  "experience": [],
+  "skills": [
+    {
+      "category": null,
+      "items": ["HTML", "CSS", "JavaScript", "React", "Figma", "Git"]
+    }
+  ],
+  "projects": [],
+  "certifications": [],
+  "achievements": []
+}

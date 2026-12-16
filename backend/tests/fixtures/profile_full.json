@@ -1,0 +1,107 @@
+{
+  "name": "Alex Sharma",
+  "headline": "Full Stack Developer",
+  "about": "Full stack developer with 2 years of experience building and shipping web applications end to end. Comfortable across React frontends and FastAPI backends, with a focus on clean APIs, automated testing and measurable performance improvements.",
+  "contact": {
+    "email": "alex.sharma@example.com",
+    "phone": "+91 98765 43210",
+    "location": "Bengaluru, India"
+  },
+  "links": [
+    { "label": "GitHub", "url": "https://github.com/alexsharma-dev" },
+    { "label": "LinkedIn", "url": "https://linkedin.com/in/alexsharma-dev" },
+    { "label": "Portfolio", "url": "https://alexsharma.dev" }
+  ],
+  "education": [
+    {
+      "institution": "Institute of Engineering and Technology, Jaipur",
+      "degree": "B.Tech in Computer Science and Engineering",
+      "field": null,
+      "start": "2020",
+      "end": "2024",
+      "details": "CGPA: 8.6/10"
+    },
+    {
+      "institution": "Delhi Public School, Kota",
+      "degree": "Senior Secondary (Science)",
+      "field": null,
+      "start": "2018",
+      "end": "2020",
+      "details": "92.4%"
+    }
+  ],
+  "experience": [
+    {
+      "company": "Nimbus Labs",
+      "role": "Software Engineer",
+      "start": "Jan 2024",
+      "end": "Present",
+      "location": "Bengaluru",
+      "bullets": [
+        "Built internal analytics dashboards in React and TypeScript used daily by 200+ operations staff.",
+        "Designed and shipped REST APIs in FastAPI backed by PostgreSQL, including role-based access control.",
+        "Reduced dashboard API p95 latency from 800 ms to 220 ms by adding query indexes and Redis caching.",
+        "Added a pytest suite and CI checks that cut regression bugs in releases."
+      ]
+    },
+    {
+      "company": "PixelForge",
+      "role": "Full Stack Developer Intern",
+      "start": "May 2023",
+      "end": "Jul 2023",
+      "location": "Remote",
+      "bullets": [
+        "Implemented a multi-step onboarding flow in React and TypeScript with client-side validation.",
+        "Integrated a payment gateway sandbox and wrote API contract tests with pytest.",
+        "Fixed accessibility issues from an audit, raising the Lighthouse score to 96."
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "category": "Languages",
+      "items": ["Python", "TypeScript", "JavaScript", "SQL"]
+    },
+    {
+      "category": "Frameworks and Libraries",
+      "items": ["React", "FastAPI", "Node.js", "Express", "Tailwind CSS"]
+    },
+    {
+      "category": "Tools and Platforms",
+      "items": ["Git", "Docker", "PostgreSQL", "Redis", "AWS (S3, EC2)", "Linux"]
+    }
+  ],
+  "projects": [
+    {
+      "name": "InsightBoard",
+      "description": "Self-serve analytics dashboard with CSV import, chart widgets and scheduled email reports. Handles roughly 50k rows per workspace without noticeable lag.",
+      "tech": ["React", "FastAPI", "PostgreSQL", "Docker"],
+      "link": "https://github.com/alexsharma-dev/insightboard"
+    },
+    {
+      "name": "CareerHub",
+      "description": "Role-based campus placement portal where students track applications and coordinators publish openings. Includes resume upload and shortlisting status tracking.",
+      "tech": ["React", "Node.js", "Express", "MongoDB"],
+      "link": "https://github.com/alexsharma-dev/careerhub"
+    }
+  ],
+  "certifications": [
+    {
+      "name": "AWS Certified Cloud Practitioner",
+      "issuer": "Amazon Web Services",
+      "year": "2023",
+      "link": null
+    },
+    {
+      "name": "Meta Front-End Developer Professional Certificate",
+      "issuer": "Coursera",
+      "year": "2024",
+      "link": null
+    }
+  ],
+  "achievements": [
+    "Winner, CodeSprint 2023 — institute-level 24-hour hackathon.",
+    "Solved 400+ data structures and algorithms problems on LeetCode.",
+    "Mentored 30 juniors as a teaching assistant for the web development club."
+  ]
+}

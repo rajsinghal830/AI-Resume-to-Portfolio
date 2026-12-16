@@ -1,0 +1,17 @@
+{% if initials or nav %}
+<header class="site-header">
+  <div class="wrap site-header__inner">
+    <a class="brand" href="#top">
+      {% if initials %}<span class="brand__mark" aria-hidden="true">{{ initials }}</span>{% endif %}
+      <span>{{ profile.name or "Portfolio" }}</span>
+    </a>
+    {% if nav %}
+    <nav class="nav" aria-label="Sections">
+      {% for item in nav %}
+      <a href="#{{ item.id }}">{{ item.label }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+  </div>
+</header>
+{% endif %}

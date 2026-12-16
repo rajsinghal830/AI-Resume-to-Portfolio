@@ -1,0 +1,34 @@
+{% from "partials/_macros.html.j2" import date_range %}
+{% if profile.experience %}
+<section class="section" id="experience" aria-labelledby="experience-title">
+  <div class="section-head">
+    <h2 id="experience-title">Experience</h2>
+  </div>
+  <div class="timeline">
+    {% for job in profile.experience %}
+    <article class="timeline__item">
+      <span class="timeline__marker" aria-hidden="true"></span>
+      <div class="timeline__body">
+        <div class="timeline__top">
+          <h3 class="timeline__role">{{ job.role or job.company or "Experience" }}</h3>
+          {% set dates = date_range(job.start, job.end) %}
+          {% if dates %}<span class="chip">{{ dates }}</span>{% endif %}
+        </div>
+        {% if job.role and job.company %}
+        <p class="timeline__company">{{ job.company }}{% if job.location %} · {{ job.location }}{% endif %}</p>
+        {% elif job.location %}
+        <p class="timeline__company">{{ job.location }}</p>
+        {% endif %}
+        {% if job.bullets %}
+        <ul class="bullets">
+          {% for bullet in job.bullets %}
+          <li>{{ bullet }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
