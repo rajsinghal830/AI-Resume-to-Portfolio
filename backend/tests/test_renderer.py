@@ -75,3 +75,13 @@ def test_empty_profile_renders_without_crashing() -> None:
     assert "<!doctype html>" in html
     assert 'id="experience"' not in html
     assert "Portfolio" in html
+
+
+def test_render_supports_all_templates_and_accents() -> None:
+    profile = load_fixture("profile_full.json")
+    for template_id in ("modern", "minimal", "bento"):
+        html = render_portfolio(profile, template=template_id, accent="indigo")
+        assert f'data-template="{template_id}"' in html
+        assert 'data-accent="indigo"' in html
+        assert "#4338ca" in html
+        assert "Alex Sharma" in html

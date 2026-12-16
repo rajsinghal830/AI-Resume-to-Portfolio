@@ -19,24 +19,28 @@ import {
 
 type Props = {
   isGenerating: boolean;
+  isLoadingSample: boolean;
   error: UiError | null;
   health: HealthState;
   onGenerate: (file: File) => void;
+  onTrySample: () => void;
   onValidationError: (error: UiError) => void;
   onDismissError: () => void;
 };
 
 const FEATURES = [
   "Gemini extracts the structure — never the facts",
-  "Empty sections disappear automatically",
-  "Download one self-contained HTML file",
+  "Review & edit every detail before exporting",
+  "3 templates + 6 accent colors, 100% offline HTML",
 ] as const;
 
 export function UploadView({
   isGenerating,
+  isLoadingSample,
   error,
   health,
   onGenerate,
+  onTrySample,
   onValidationError,
   onDismissError,
 }: Props) {
@@ -198,12 +202,11 @@ export function UploadView({
                   <div className="mb-4 flex gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-900">
                     <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
                     <p>
-                      <span className="font-semibold">AI key missing.</span> Add{" "}
+                      <span className="font-semibold">AI key missing.</span> PDF extraction needs{" "}
                       <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px]">
                         GEMINI_API_KEY
-                      </code>{" "}
-                      to <code className="font-mono text-[11px]">backend/.env</code> and restart
-                      the API to enable generation.
+                      </code>
+                      , or click <span className="font-semibold">Try sample resume</span> below.
                     </p>
                   </div>
                 )}
@@ -212,8 +215,8 @@ export function UploadView({
                   <div className="mb-4 flex gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs leading-relaxed text-rose-800">
                     <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
                     <p>
-                      <span className="font-semibold">The API isn't reachable.</span> Start the
-                      backend on port 8000, then try again.
+                      <span className="font-semibold">The API isn't reachable.</span> If the
+                      server is waking up from idle, wait a few seconds and refresh.
                     </p>
                   </div>
                 )}
@@ -305,18 +308,35 @@ export function UploadView({
 
                 <button
                   type="submit"
-                  disabled={!selectedFile}
+                  disabled={!selectedFile || isLoadingSample}
                   className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ink px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-ink/10 transition-all duration-200 hover:bg-accent-strong hover:shadow-accent/20 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
                 >
                   {selectedFile ? (
                     <>
                       <SparklesIcon className="h-4 w-4" />
-                      Generate my portfolio
+                      Extract &amp; review resume
                       <ArrowRightIcon className="h-4 w-4" />
                     </>
                   ) : (
                     "Choose a PDF to get started"
                   )}
+                </button>
+
+                <div className="my-4 flex items-center gap-3 text-[11px] font-medium text-muted">
+                  <span className="h-px flex-1 bg-line" />
+                  <span>or</span>
+                  <span className="h-px flex-1 bg-line" />
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isLoadingSample || isGenerating}
+                  onClick={onTrySample}
+                  data-testid="try-sample-button"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-paper/70 px-4 py-2.5 text-xs font-semibold text-ink transition hover:border-accent/50 hover:bg-accent-soft/50 hover:text-accent-strong focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-wait disabled:opacity-60"
+                >
+                  <FileTextIcon className="h-3.5 w-3.5 text-accent" />
+                  {isLoadingSample ? "Loading sample resume…" : "Try Sample Resume (Instant Demo)"}
                 </button>
               </form>
             )}

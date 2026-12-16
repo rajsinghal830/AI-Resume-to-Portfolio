@@ -1,0 +1,310 @@
+/* ============================================================
+   Accent color tokens & template variants (modern | minimal | bento)
+   ============================================================ */
+:root {
+  --accent: {{ accent_tokens.light.accent }};
+  --accent-strong: {{ accent_tokens.light.accent_strong }};
+  --accent-soft: {{ accent_tokens.light.accent_soft }};
+  --accent-border: {{ accent_tokens.light.accent_border }};
+  --on-accent: {{ accent_tokens.light.on_accent }};
+  --btn-bg-hover: {{ accent_tokens.light.accent }};
+  --hero-glow-1: {{ accent_tokens.light.hero_glow_1 }};
+  --hero-ring: {{ accent_tokens.light.hero_ring }};
+  --focus: {{ accent_tokens.light.accent }};
+}
+
+:root[data-theme="dark"] {
+  --accent: {{ accent_tokens.dark.accent }};
+  --accent-strong: {{ accent_tokens.dark.accent_strong }};
+  --accent-soft: {{ accent_tokens.dark.accent_soft }};
+  --accent-border: {{ accent_tokens.dark.accent_border }};
+  --on-accent: {{ accent_tokens.dark.on_accent }};
+  --btn-bg: {{ accent_tokens.dark.accent }};
+  --btn-fg: {{ accent_tokens.dark.on_accent }};
+  --btn-bg-hover: {{ accent_tokens.dark.accent_strong }};
+  --hero-glow-1: {{ accent_tokens.dark.hero_glow_1 }};
+  --hero-ring: {{ accent_tokens.dark.hero_ring }};
+  --focus: {{ accent_tokens.dark.accent_strong }};
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: {{ accent_tokens.dark.accent }};
+    --accent-strong: {{ accent_tokens.dark.accent_strong }};
+    --accent-soft: {{ accent_tokens.dark.accent_soft }};
+    --accent-border: {{ accent_tokens.dark.accent_border }};
+    --on-accent: {{ accent_tokens.dark.on_accent }};
+    --btn-bg: {{ accent_tokens.dark.accent }};
+    --btn-fg: {{ accent_tokens.dark.on_accent }};
+    --btn-bg-hover: {{ accent_tokens.dark.accent_strong }};
+    --hero-glow-1: {{ accent_tokens.dark.hero_glow_1 }};
+    --hero-ring: {{ accent_tokens.dark.hero_ring }};
+    --focus: {{ accent_tokens.dark.accent_strong }};
+  }
+}
+
+.contact {
+  background: {{ accent_tokens.light.contact_bg }};
+  border-color: {{ accent_tokens.dark.accent_border }};
+}
+.contact__glow {
+  background:
+    radial-gradient(46% 90% at 92% 0%, {{ accent_tokens.dark.hero_glow_1 }}, transparent 68%),
+    radial-gradient(40% 80% at 0% 100%, rgba(224, 177, 94, 0.10), transparent 70%);
+}
+.contact .kicker { color: {{ accent_tokens.light.contact_accent }}; }
+.contact .btn--primary {
+  background: {{ accent_tokens.light.contact_accent }};
+  color: {{ accent_tokens.light.contact_ink }};
+}
+.contact .btn--primary:hover {
+  background: #ffffff;
+  color: {{ accent_tokens.light.contact_ink }};
+}
+.contact__meta a:hover,
+.btn--ghost:hover { border-color: {{ accent_tokens.light.contact_accent }}; }
+
+/* ============================================================
+   Template 2: Minimal Professional
+   ============================================================ */
+:root[data-template="minimal"] {
+  --bg: #fafaf8;
+  --bg-soft: #f2f2ee;
+  --surface: #ffffff;
+  --surface-2: #f6f6f3;
+  --line: #e4e4de;
+  --line-strong: #c8c8bf;
+  --font-display: var(--font-sans);
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px -18px rgba(17, 24, 32, 0.16);
+  --shadow-lift: 0 14px 32px -20px rgba(17, 24, 32, 0.22);
+  --wrap: 960px;
+  --section-space: clamp(3rem, 6vw, 4.5rem);
+}
+
+:root[data-template="minimal"][data-theme="dark"] {
+  --bg: #0c0d10;
+  --bg-soft: #13151a;
+  --surface: #13151a;
+  --surface-2: #191c23;
+  --line: #242833;
+  --line-strong: #373d4d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-template="minimal"]:not([data-theme="light"]) {
+    --bg: #0c0d10;
+    --bg-soft: #13151a;
+    --surface: #13151a;
+    --surface-2: #191c23;
+    --line: #242833;
+    --line-strong: #373d4d;
+  }
+}
+
+:root[data-template="minimal"] .hero__mesh { display: none; }
+:root[data-template="minimal"] .hero__inner {
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+  gap: 2.5rem;
+  padding: clamp(2.8rem, 6vw, 4.5rem) 0;
+}
+:root[data-template="minimal"] .hero h1 {
+  font-size: clamp(2.6rem, 5.2vw, 4.2rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+}
+:root[data-template="minimal"] .hero__eyebrow {
+  box-shadow: none;
+  border-radius: 6px;
+  font-size: 0.66rem;
+}
+:root[data-template="minimal"] .hero__card {
+  border-radius: 12px;
+  box-shadow: none;
+  background: var(--surface);
+}
+:root[data-template="minimal"] .hero__card::before,
+:root[data-template="minimal"] .hero__card::after { display: none; }
+:root[data-template="minimal"] .btn { border-radius: 8px; }
+:root[data-template="minimal"] .section-head {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+:root[data-template="minimal"] .section-head h2 {
+  font-size: clamp(1.35rem, 2.4vw, 1.7rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+:root[data-template="minimal"] .section-head h2::after { display: none; }
+:root[data-template="minimal"] .section-head::after {
+  border-radius: 6px;
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+:root[data-template="minimal"] .timeline::before,
+:root[data-template="minimal"] .timeline__marker { display: none; }
+:root[data-template="minimal"] .timeline { gap: 1rem; }
+:root[data-template="minimal"] .timeline__item {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+:root[data-template="minimal"] .timeline__card,
+:root[data-template="minimal"] .project,
+:root[data-template="minimal"] .skill-group,
+:root[data-template="minimal"] .edu,
+:root[data-template="minimal"] .panel {
+  border-radius: 10px;
+  box-shadow: none;
+}
+:root[data-template="minimal"] .project::before { height: 3px; }
+:root[data-template="minimal"] .contact {
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  box-shadow: none;
+}
+:root[data-template="minimal"] .contact__glow { display: none; }
+:root[data-template="minimal"] .contact .kicker { color: var(--accent); }
+:root[data-template="minimal"] .contact h2 { color: var(--ink); font-size: clamp(1.7rem, 3vw, 2.3rem); }
+:root[data-template="minimal"] .contact__meta { color: var(--muted); }
+:root[data-template="minimal"] .contact__meta a { color: var(--ink); border-bottom-color: var(--line-strong); }
+:root[data-template="minimal"] .contact .btn--primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+:root[data-template="minimal"] .contact .btn--ghost {
+  background: var(--bg-soft);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+/* ============================================================
+   Template 3: Creative Bento
+   ============================================================ */
+:root[data-template="bento"] {
+  --bg: #eef2f7;
+  --bg-soft: #e3e9f2;
+  --surface: #ffffff;
+  --surface-2: #f6f8fc;
+  --line: #dbe2ec;
+  --line-strong: #c2cddc;
+  --wrap: 1180px;
+  --radius-lg: 26px;
+  --section-space: clamp(3.2rem, 6vw, 4.75rem);
+}
+
+:root[data-template="bento"][data-theme="dark"] {
+  --bg: #090d16;
+  --bg-soft: #0f1624;
+  --surface: #111928;
+  --surface-2: #172236;
+  --line: #212e45;
+  --line-strong: #324463;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-template="bento"]:not([data-theme="light"]) {
+    --bg: #090d16;
+    --bg-soft: #0f1624;
+    --surface: #111928;
+    --surface-2: #172236;
+    --line: #212e45;
+    --line-strong: #324463;
+  }
+}
+
+:root[data-template="bento"] .hero {
+  border-bottom: 0;
+  padding-top: 1.5rem;
+}
+:root[data-template="bento"] .hero__inner {
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+  gap: 1.25rem;
+  padding: 1.5rem 0 1rem;
+  align-items: stretch;
+}
+:root[data-template="bento"] .hero__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(1.8rem, 4vw, 3rem);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+:root[data-template="bento"] .hero__card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: 28px;
+  border-color: var(--accent-border);
+  background: linear-gradient(160deg, var(--surface) 0%, var(--accent-soft) 150%);
+}
+:root[data-template="bento"] .hero h1 {
+  font-size: clamp(2.6rem, 5.5vw, 4.6rem);
+  letter-spacing: -0.04em;
+}
+:root[data-template="bento"] .hero__scroll { display: none; }
+:root[data-template="bento"] .about__body {
+  max-width: none;
+  padding: clamp(1.5rem, 3vw, 2.2rem);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+:root[data-template="bento"] .about__body::before { display: none; }
+:root[data-template="bento"] .timeline::before,
+:root[data-template="bento"] .timeline__marker { display: none; }
+:root[data-template="bento"] .timeline {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 1.2rem;
+}
+:root[data-template="bento"] .timeline__item {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+}
+:root[data-template="bento"] .timeline__card {
+  height: 100%;
+  border-radius: 24px;
+}
+:root[data-template="bento"] .project:first-child {
+  border-color: var(--accent-border);
+  background: linear-gradient(155deg, var(--surface) 55%, var(--accent-soft) 140%);
+}
+:root[data-template="bento"] .project,
+:root[data-template="bento"] .skill-group,
+:root[data-template="bento"] .edu,
+:root[data-template="bento"] .panel {
+  border-radius: 24px;
+}
+
+@media (max-width: 960px) {
+  :root[data-template="minimal"] .hero__inner,
+  :root[data-template="bento"] .hero__inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  :root, :root[data-theme="light"], :root[data-theme="dark"] {
+    --accent: {{ accent_tokens.light.accent }};
+    --accent-strong: {{ accent_tokens.light.accent_strong }};
+    --accent-soft: {{ accent_tokens.light.accent_soft }};
+    --accent-border: {{ accent_tokens.light.accent_border }};
+  }
+  :root[data-template="bento"] .hero__copy,
+  :root[data-template="bento"] .hero__card,
+  :root[data-template="bento"] .about__body,
+  :root[data-template="bento"] .timeline__card,
+  :root[data-template="bento"] .project:first-child {
+    background: #ffffff !important;
+    box-shadow: none !important;
+  }
+}

@@ -4,7 +4,7 @@ const STEPS = [
   { label: "Upload", detail: "Sending your PDF securely" },
   { label: "Extract", detail: "Reading every page" },
   { label: "Structure", detail: "Mapping roles, skills and projects" },
-  { label: "Generate", detail: "Designing your portfolio" },
+  { label: "Prepare", detail: "Loading review & template studio" },
 ] as const;
 
 export function ProgressPanel({ step }: { step: number }) {
@@ -17,7 +17,7 @@ export function ProgressPanel({ step }: { step: number }) {
           <span className="h-5 w-5 animate-spin rounded-full border-2 border-accent/25 border-t-accent" />
         </span>
         <div>
-          <p className="font-semibold text-ink">Building your portfolio…</p>
+          <p className="font-semibold text-ink">Extracting your resume…</p>
           <p className="mt-0.5 text-sm text-muted">
             This usually takes 10–20 seconds. Keep this tab open.
           </p>

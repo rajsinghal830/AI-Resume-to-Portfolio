@@ -9,7 +9,16 @@ value.
 import re
 from urllib.parse import urlparse
 
-from app.schemas.llm_profile import LLMProfile
+from app.schemas.llm_profile import (
+    LLMCertificationItem,
+    LLMContact,
+    LLMEducationItem,
+    LLMExperienceItem,
+    LLMLink,
+    LLMProfile,
+    LLMProjectItem,
+    LLMSkillGroup,
+)
 from app.schemas.profile import (
     CertificationItem,
     Contact,
@@ -22,6 +31,71 @@ from app.schemas.profile import (
 )
 
 _BULLET_PREFIX = re.compile(r"^[\s\u2022\u25cf\u25aa\u2023\u2043\-–—*]+")
+
+
+def sanitize_profile(profile: Profile) -> Profile:
+    """Re-apply canonical cleanup and URL validation to a user-edited Profile."""
+    return normalize(
+        LLMProfile(
+            name=profile.name or "",
+            headline=profile.headline or "",
+            about=profile.about or "",
+            contact=LLMContact(
+                email=(profile.contact.email or "") if profile.contact else "",
+                phone=(profile.contact.phone or "") if profile.contact else "",
+                location=(profile.contact.location or "") if profile.contact else "",
+            ),
+            links=[
+                LLMLink(label=item.label or "", url=item.url or "")
+                for item in profile.links
+            ],
+            education=[
+                LLMEducationItem(
+                    institution=item.institution or "",
+                    degree=item.degree or "",
+                    field=item.field or "",
+                    start=item.start or "",
+                    end=item.end or "",
+                    details=item.details or "",
+                )
+                for item in profile.education
+            ],
+            experience=[
+                LLMExperienceItem(
+                    company=item.company or "",
+                    role=item.role or "",
+                    start=item.start or "",
+                    end=item.end or "",
+                    location=item.location or "",
+                    bullets=list(item.bullets),
+                )
+                for item in profile.experience
+            ],
+            skills=[
+                LLMSkillGroup(category=group.category or "", items=list(group.items))
+                for group in profile.skills
+            ],
+            projects=[
+                LLMProjectItem(
+                    name=item.name or "",
+                    description=item.description or "",
+                    tech=list(item.tech),
+                    link=item.link or "",
+                )
+                for item in profile.projects
+            ],
+            certifications=[
+                LLMCertificationItem(
+                    name=item.name or "",
+                    issuer=item.issuer or "",
+                    year=item.year or "",
+                    link=item.link or "",
+                )
+                for item in profile.certifications
+            ],
+            achievements=list(profile.achievements),
+        )
+    )
 
 
 def normalize(raw: LLMProfile) -> Profile:

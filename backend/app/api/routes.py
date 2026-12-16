@@ -1,15 +1,36 @@
-from fastapi import APIRouter, File, UploadFile
+from functools import lru_cache
+import json
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import HTMLResponse, Response
+from pydantic import BaseModel
 
 from app.config import get_settings
 from app.core.exceptions import AppError
 from app.schemas.profile import Profile
 from app.services.llm_client import extract_profile
+from app.services.normalizer import is_meaningful, sanitize_profile
 from app.services.pdf_extract import extract_text
-from app.services.renderer import render_portfolio
+from app.services.rate_limit import enforce_extraction_rate_limit
+from app.services.renderer import AccentId, TemplateId, render_portfolio
 from app.services.store import store
 
 router = APIRouter(prefix="/api")
+
+SAMPLE_PROFILE_PATH = Path(__file__).resolve().parents[1] / "data" / "sample_profile.json"
+
+
+class RenderRequest(BaseModel):
+    profile: Profile
+    template: TemplateId = "modern"
+    accent: AccentId = "teal"
+
+
+@lru_cache(maxsize=1)
+def _load_sample_profile() -> Profile:
+    raw = json.loads(SAMPLE_PROFILE_PATH.read_text(encoding="utf-8"))
+    return Profile.model_validate(raw)
 
 
 @router.get("/health")
@@ -18,25 +39,55 @@ def health() -> dict:
     return {"status": "ok", "llm_configured": bool(settings.gemini_api_key)}
 
 
-@router.post("/generate")
-def generate(file: UploadFile = File(...)) -> dict:
+@router.get("/sample")
+def sample_resume() -> dict:
+    """Return a pre-extracted sample profile for instant recruiter testing."""
+    profile = _load_sample_profile()
+    return {
+        "filename": "alex-sharma-sample-resume.pdf",
+        "profile": profile.model_dump(mode="json"),
+    }
+
+
+@router.post("/extract", dependencies=[Depends(enforce_extraction_rate_limit)])
+def extract(file: UploadFile = File(...)) -> dict:
+    """Validate and extract structured profile JSON without rendering yet."""
+    settings = get_settings()
+    data = file.file.read(settings.max_file_bytes + 1)
+    extracted = extract_text(file.filename, data)
+    profile = extract_profile(extracted.text)
+    return {
+        "filename": file.filename or "resume.pdf",
+        "profile": profile.model_dump(mode="json"),
+    }
+
+
+@router.post("/render")
+def render(payload: RenderRequest) -> dict:
+    """Render an already-extracted (and optionally edited) profile with no LLM call."""
+    profile = sanitize_profile(payload.profile)
+    if not is_meaningful(profile):
+        raise AppError(
+            "INSUFFICIENT_DATA",
+            422,
+            "Please include at least a name or one resume section before generating.",
+        )
+    return _store_rendered_portfolio(profile, payload.template, payload.accent)
+
+
+@router.post("/generate", dependencies=[Depends(enforce_extraction_rate_limit)])
+def generate(
+    file: UploadFile = File(...),
+    template: TemplateId = Form("modern"),
+    accent: AccentId = Form("teal"),
+) -> dict:
     settings = get_settings()
 
     # Read at most limit + 1 bytes so an enormous upload cannot exhaust memory.
     data = file.file.read(settings.max_file_bytes + 1)
     extracted = extract_text(file.filename, data)
     profile = extract_profile(extracted.text)
-    html = render_portfolio(profile)
-    filename = build_download_filename(profile)
-    portfolio_id = store.put(html, profile, filename)
-
-    return {
-        "portfolio_id": portfolio_id,
-        "filename": filename,
-        "profile": profile.model_dump(mode="json"),
-        "preview_url": f"/api/portfolio/{portfolio_id}/preview",
-        "download_url": f"/api/portfolio/{portfolio_id}/download",
-    }
+    return _store_rendered_portfolio(profile, template, accent)
 
 
 @router.get("/portfolio/{portfolio_id}/preview", response_class=HTMLResponse)
@@ -59,6 +110,23 @@ def download(portfolio_id: str) -> Response:
             "Cache-Control": "no-store",
         },
     )
+
+
+def _store_rendered_portfolio(
+    profile: Profile, template: TemplateId, accent: AccentId
+) -> dict:
+    html = render_portfolio(profile, template=template, accent=accent)
+    filename = build_download_filename(profile)
+    portfolio_id = store.put(html, profile, filename, template=template, accent=accent)
+    return {
+        "portfolio_id": portfolio_id,
+        "filename": filename,
+        "profile": profile.model_dump(mode="json"),
+        "template": template,
+        "accent": accent,
+        "preview_url": f"/api/portfolio/{portfolio_id}/preview",
+        "download_url": f"/api/portfolio/{portfolio_id}/download",
+    }
 
 
 def _get_portfolio(portfolio_id: str):

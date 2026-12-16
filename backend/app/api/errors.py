@@ -30,7 +30,7 @@ def register_error_handlers(app: FastAPI) -> None:
         return error_response(
             400,
             "INVALID_REQUEST",
-            "The request was incomplete. Please upload a PDF file and try again.",
+            "The request data is invalid or incomplete. Please check your inputs and try again.",
         )
 
     @app.exception_handler(StarletteHTTPException)

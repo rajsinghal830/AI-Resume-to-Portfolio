@@ -7,6 +7,8 @@ from app.api import routes
 from app.config import Settings
 from app.main import app
 from app.schemas.profile import Profile
+from app.services.rate_limit import extraction_rate_limiter
+from app.services.store import PortfolioStore
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SAMPLES = Path(__file__).resolve().parents[2] / "samples" / "resumes"
@@ -57,6 +59,7 @@ def test_cors_headers_allow_configured_origin_and_block_unknown() -> None:
 
 
 def test_generate_preview_and_download_round_trip(monkeypatch) -> None:
+    extraction_rate_limiter.reset()
     sample_profile = Profile.model_validate(
         json.loads((FIXTURES / "profile_full.json").read_text(encoding="utf-8"))
     )
@@ -86,3 +89,112 @@ def test_generate_preview_and_download_round_trip(monkeypatch) -> None:
         "content-disposition", ""
     )
     assert "Alex Sharma" in download_res.text
+
+
+def test_sample_endpoint_returns_prebuilt_profile() -> None:
+    client = TestClient(app)
+    response = client.get("/api/sample")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["filename"] == "alex-sharma-sample-resume.pdf"
+    assert payload["profile"]["name"] == "Alex Sharma"
+    assert len(payload["profile"]["experience"]) >= 1
+
+
+def test_extract_then_render_supports_edits_templates_and_accents(monkeypatch) -> None:
+    extraction_rate_limiter.reset()
+    sample_profile = Profile.model_validate(
+        json.loads((FIXTURES / "profile_full.json").read_text(encoding="utf-8"))
+    )
+    monkeypatch.setattr(routes, "extract_profile", lambda _text: sample_profile)
+
+    client = TestClient(app)
+    pdf_bytes = (SAMPLES / "full_resume.pdf").read_bytes()
+    extract_res = client.post(
+        "/api/extract",
+        files={"file": ("full_resume.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert extract_res.status_code == 200
+    extracted_profile = extract_res.json()["profile"]
+
+    # Edit profile and render with Creative Bento + Indigo without calling extract_profile again.
+    extracted_profile["name"] = "  Alex   Edited  "
+    extracted_profile["links"] = [{"label": "", "url": "github.com/alexedited"}]
+
+    render_res = client.post(
+        "/api/render",
+        json={"profile": extracted_profile, "template": "bento", "accent": "indigo"},
+    )
+    assert render_res.status_code == 200
+    rendered = render_res.json()
+    assert rendered["filename"] == "alex-edited-portfolio.html"
+    assert rendered["template"] == "bento"
+    assert rendered["accent"] == "indigo"
+    assert rendered["profile"]["name"] == "Alex Edited"
+    assert rendered["profile"]["links"][0]["url"] == "https://github.com/alexedited"
+
+    preview_html = client.get(rendered["preview_url"]).text
+    download_html = client.get(rendered["download_url"]).text
+    assert preview_html == download_html
+    assert 'data-template="bento"' in preview_html
+    assert 'data-accent="indigo"' in preview_html
+    assert "Alex Edited" in preview_html
+
+
+def test_render_rejects_empty_profile_and_invalid_template() -> None:
+    client = TestClient(app)
+
+    empty_res = client.post(
+        "/api/render",
+        json={"profile": {"name": "   "}, "template": "modern", "accent": "teal"},
+    )
+    assert empty_res.status_code == 422
+    assert empty_res.json()["error"]["code"] == "INSUFFICIENT_DATA"
+
+    bad_template = client.post(
+        "/api/render",
+        json={"profile": {"name": "Alex"}, "template": "invalid-theme", "accent": "teal"},
+    )
+    assert bad_template.status_code == 400
+    assert bad_template.json()["error"]["code"] == "INVALID_REQUEST"
+
+
+def test_extraction_rate_limit_blocks_excess_requests(monkeypatch) -> None:
+    extraction_rate_limiter.reset()
+    sample_profile = Profile.model_validate(
+        json.loads((FIXTURES / "profile_full.json").read_text(encoding="utf-8"))
+    )
+    monkeypatch.setattr(routes, "extract_profile", lambda _text: sample_profile)
+    monkeypatch.setattr(
+        "app.services.rate_limit.get_settings",
+        lambda: Settings(_env_file=None, rate_limit_requests=2, rate_limit_window_seconds=60),
+    )
+
+    client = TestClient(app)
+    pdf_bytes = (SAMPLES / "full_resume.pdf").read_bytes()
+    for _ in range(2):
+        ok = client.post(
+            "/api/extract",
+            files={"file": ("full_resume.pdf", pdf_bytes, "application/pdf")},
+        )
+        assert ok.status_code == 200
+
+    limited = client.post(
+        "/api/extract",
+        files={"file": ("full_resume.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert limited.status_code == 429
+    assert limited.json()["error"]["code"] == "RATE_LIMITED"
+    extraction_rate_limiter.reset()
+
+
+def test_portfolio_store_evicts_oldest_when_full() -> None:
+    bounded = PortfolioStore(max_items=2)
+    p = Profile(name="Test")
+    id1 = bounded.put("<html>1</html>", p, "1.html")
+    id2 = bounded.put("<html>2</html>", p, "2.html")
+    id3 = bounded.put("<html>3</html>", p, "3.html")
+
+    assert bounded.get(id1) is None
+    assert bounded.get(id2) is not None
+    assert bounded.get(id3) is not None

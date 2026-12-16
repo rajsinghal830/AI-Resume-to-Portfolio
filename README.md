@@ -5,52 +5,55 @@ portfolio website you can preview and download.
 
 > Work2Hire Full Stack Technical Assessment — Campus Recruitment.
 
-![Resume → Portfolio app after generating a portfolio](samples/screenshots/ui-success-desktop.png)
+![Resume → Portfolio app preview with Creative Bento template](samples/screenshots/ui-preview-bento.png)
 
-*The preview workspace after generating a portfolio. More UI and template screenshots are
+*The 3-step studio workspace (Upload → Review & Edit → Customize & Export). More UI and template screenshots are
 [below](#screenshots).*
 
 ## How it works
 
 ```
-PDF upload → validate + extract text (PyMuPDF) → Gemini structured JSON
-          → normalize + validate profile → render Jinja2 HTML → preview / download
+PDF upload (or Try Sample Resume) → validate + extract text (PyMuPDF)
+  → Gemini structured JSON (cached + retried) → Review & Edit Profile
+  → Select Template + Accent Color → render Jinja2 HTML → preview / download
 ```
 
-1. **Validate and extract.** The backend checks the extension, magic bytes, size, encryption,
-   corruption, and text content before anything reaches the LLM.
+1. **Validate and extract.** The backend checks extension, magic bytes, size, encryption,
+   corruption, and text content before anything reaches the LLM. Or click **Try Sample Resume**
+   to load a realistic sample profile instantaneously without consuming AI quota.
 2. **Understand the resume.** Gemini receives the resume text plus a strict "never invent
-   details" system prompt and returns JSON matching a dedicated LLM schema.
-3. **Normalize.** Empty strings and lists are dropped, whitespace is cleaned, links are
-   validated, duplicate skills are merged, and a guard rejects profiles with no usable content.
-4. **Render.** The canonical profile is rendered with Jinja2 into one HTML file with inline
-   CSS, no external assets, and no JavaScript. Empty sections are not rendered at all.
+   details" system prompt (with bounded retries, timeouts, and SHA-256 response caching) and
+   returns JSON matching a dedicated LLM schema.
+3. **Review, edit, and normalize.** Users can inspect and edit every extracted section
+   (basics, contact, links, experience, projects, skills, education, certifications,
+   achievements) before rendering. Re-rendering or switching templates never re-calls Gemini.
+4. **Render.** The canonical profile is rendered with Jinja2 into one self-contained HTML
+   file using the chosen template (**Modern Developer**, **Minimal Professional**, or
+   **Creative Bento**) and accent preset. Downloaded HTML is byte-for-byte identical to the
+   live preview.
 
 ## Features
 
-- **Single-page upload studio** — drag-and-drop or browse for a PDF, with client-side checks
-  for type, emptiness, and the 5 MB limit before a request is sent.
-- **Visible progress** — Upload → Extract → Structure → Generate steps while the single
-  generate request is in flight; upload controls are locked until it finishes.
-- **Preview workspace** — iframe preview with Desktop/Mobile toggle (390 px device frame),
-  Download portfolio button, Upload another button, and a collapsible, copyable raw-JSON panel.
-- **Friendly errors** — backend error codes map to plain-language alerts in one place
-  (`frontend/src/lib/errors.ts`); the failing code is shown as a small tag for debugging.
-- **End-to-end pipeline** — upload, LLM extraction, validation, static HTML generation,
-  browser preview, and download from a single API.
-- **Strict, grounded extraction** — empty values instead of guesses; bullets copied rather
-  than paraphrased; links only when present in the resume; one automatic repair retry if the
-  model returns malformed JSON.
-- **Premium portfolio template** — editorial hero with contact card and CTA links, sticky
-  navbar with smooth scroll and active-section highlighting, light/dark theme toggle that
-  respects `prefers-color-scheme` with no load flash, vertical experience timeline, project
-  cards with tech chips, hover lift and links, grouped skill chips, and subtle scroll-reveal
-  animation that respects `prefers-reduced-motion`.
-- **Self-contained output** — the downloaded `*-portfolio.html` works offline with inline CSS
-  and vanilla JavaScript only, includes print-friendly styles, and adapts from desktop to
-  390 px mobile.
-- **Safe rendering** — Jinja2 autoescaping plus a `safe_url` filter that only allows
-  `http`/`https` links, so resume text cannot inject scripts or `javascript:` URLs.
+- **3-step guided workflow** — **Upload → Review & Edit → Customize & Export** with clickable
+  step navigation and preserved edits when moving back and forth.
+- **Try Sample Resume** — one-click recruiter demo (`GET /api/sample`) for instant testing
+  without needing a PDF file or Gemini API quota.
+- **Interactive profile editor** — review and modify extracted name, headline, summary,
+  contact info, links, experience bullets, projects, skills, education, certifications, and
+  achievements before generating.
+- **Three portfolio templates + six accent colors** — switch live between **Modern
+  Developer**, **Minimal Professional**, and **Creative Bento**, paired with **Teal**,
+  **Indigo**, **Emerald**, **Amber**, **Rose**, or **Slate** accents in both light and dark
+  modes.
+- **Zero duplicate AI calls** — template switches, accent changes, and profile edits call
+  `POST /api/render` directly without repeating Gemini extraction, and identical resume text
+  is cached via SHA-256.
+- **Resilient API integration** — bounded exponential-backoff retries for transient Gemini
+  `5xx` / `429` errors, configurable request timeout, and sliding-window rate limiting
+  (`429 RATE_LIMITED`) on expensive extraction endpoints.
+- **Preview & self-contained export** — Desktop/Mobile (390 px) preview toggle, native
+  Light/Dark mode toggle, raw JSON inspector, and standalone `*-portfolio.html` download that
+  is identical to the live preview and works offline.
 
 ## Stack
 
@@ -119,47 +122,35 @@ Production build check: `npm run build` (runs `tsc --noEmit` and Vite's producti
 ### Using the app
 
 1. Check the pill in the header: **AI ready** means the API is reachable and `GEMINI_API_KEY`
-   is set; **AI key missing** and **API offline** tell you what to fix before uploading.
-2. Drop a PDF onto the upload zone (or click **browse files**). Invalid type, empty files, and
-   files over 5 MB are rejected immediately with an inline alert.
-3. Click **Generate my portfolio**. The card switches to the four progress steps and uploads
-   are locked while the request runs.
-4. When it finishes, inspect the live preview, toggle **Desktop / Mobile**, open the raw JSON
-   panel, or click **Download portfolio** for the standalone HTML file.
-5. **Upload another** (or the header brand) returns to a clean upload screen.
-
-If generation fails, the alert explains why and leaves the selected file in place so **Generate
-my portfolio** can be retried. Errors raised before the request (wrong type, too large) never
-hit the backend.
+   is configured.
+2. Drop a PDF onto the upload zone (or click **browse files**), or click **Try Sample Resume
+   (Instant Demo)** to load a sample profile immediately without using AI quota.
+3. On **Review & Edit**, inspect or edit any extracted section, choose a template (**Modern
+   Developer**, **Minimal Professional**, **Creative Bento**) and accent color, then click
+   **Generate portfolio**.
+4. On **Customize & Export**, switch templates or accent colors live (zero AI re-calls),
+   toggle **Desktop / Mobile** or **Dark / Light** mode, inspect raw JSON, or click
+   **Download portfolio** for the standalone HTML file.
+5. Click **Edit details** to refine fields further, or **Upload another** to start fresh.
 
 ## Screenshots
 
-Captured in Chrome with Playwright against the running app and the real FastAPI backend.
-Generation used a scripted fake Gemini response, so no API key or real model output is embedded.
+Captured in Chrome with Playwright against the running Vite preview and FastAPI backend.
 
-| Upload | Progress |
+| Upload & Sample Demo | Review & Edit Studio |
 | --- | --- |
-| <img src="samples/screenshots/ui-upload.png" alt="Upload screen with drag-and-drop zone" width="440"> | <img src="samples/screenshots/ui-progress.png" alt="Four-step generation progress" width="440"> |
+| <img src="samples/screenshots/ui-upload.png" alt="Upload screen with stepper and Try Sample Resume button" width="440"> | <img src="samples/screenshots/ui-review.png" alt="Review and edit extracted profile with template selector" width="440"> |
 
-| Mobile preview toggle | App at 390 px |
+| Customize & Export (Creative Bento) | Minimal Professional Template |
 | --- | --- |
-| <img src="samples/screenshots/ui-success-mobile.png" alt="Mobile width toggle in the preview workspace" width="440"> | <img src="samples/screenshots/ui-success-phone.png" alt="Preview screen on a 390 px viewport" width="160"> |
+| <img src="samples/screenshots/ui-preview-bento.png" alt="Preview studio showing Creative Bento with Indigo accent" width="440"> | <img src="samples/screenshots/portfolio-minimal-desktop.png" alt="Minimal Professional portfolio template at 1440 px" width="440"> |
 
-The generated portfolio itself (real Jinja2 template rendered from `profile_full.json` and
-`profile_sparse.json` at 1440 px and 390 px, light and dark):
-
-| Full resume | Sparse resume |
+| Creative Bento Template (1440 px) | Mobile Preview (390 px) |
 | --- | --- |
-| <img src="samples/screenshots/portfolio-alex-desktop.png" alt="Full resume portfolio at 1440 px, light theme" width="440"> | <img src="samples/screenshots/portfolio-priya-desktop.png" alt="Sparse resume portfolio at 1440 px, light theme" width="440"> |
-| <img src="samples/screenshots/portfolio-alex-desktop-dark.png" alt="Full resume portfolio at 1440 px, dark theme" width="440"> | <img src="samples/screenshots/portfolio-priya-desktop-dark.png" alt="Sparse resume portfolio at 1440 px, dark theme" width="440"> |
-| <img src="samples/screenshots/portfolio-alex-mobile.png" alt="Full resume portfolio at 390 px, light theme" width="180"> | <img src="samples/screenshots/portfolio-priya-mobile.png" alt="Sparse resume portfolio at 390 px, light theme" width="180"> |
-| <img src="samples/screenshots/portfolio-alex-mobile-dark.png" alt="Full resume portfolio at 390 px, dark theme" width="180"> | <img src="samples/screenshots/portfolio-priya-mobile-dark.png" alt="Sparse resume portfolio at 390 px, dark theme" width="180"> |
+| <img src="samples/screenshots/portfolio-bento-desktop.png" alt="Creative Bento portfolio template at 1440 px" width="440"> | <img src="samples/screenshots/ui-success-mobile.png" alt="Mobile width toggle in the preview workspace" width="440"> |
 
-**Error states:** [not a PDF](samples/screenshots/ui-error-type.png) ·
-[larger than 5 MB](samples/screenshots/ui-error-size.png) ·
-[scanned PDF](samples/screenshots/ui-error-scanned.png) ·
-[raw JSON panel](samples/screenshots/ui-json-panel.png) ·
-[mobile upload](samples/screenshots/ui-upload-mobile.png).
+Additional template variants (`Modern Developer` light/dark/mobile) and error states are in
+`samples/screenshots/`.
 
 ## Environment variables
 
@@ -170,6 +161,10 @@ The generated portfolio itself (real Jinja2 template rendered from `profile_full
 | `MAX_FILE_MB` | `5` | Maximum accepted upload size |
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins |
 | `MIN_TEXT_CHARS` | `150` | Below this, a PDF is treated as scanned/empty |
+| `LLM_TIMEOUT_SECONDS` | `30` | Per-request timeout for Gemini API calls |
+| `LLM_MAX_RETRIES` | `2` | Bounded retries on transient `5xx` / `429` Gemini errors |
+| `RATE_LIMIT_REQUESTS` | `12` | Max PDF extraction requests per client IP per window |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding rate-limit window duration in seconds |
 | `VITE_API_BASE_URL` | *(empty — uses Vite proxy)* | Frontend build-time origin of the deployed backend (e.g. `https://your-api.onrender.com`) |
 
 No secrets are committed; `backend/.env` and `frontend/.env*` (except `.env.example`) are git-ignored.
@@ -212,6 +207,18 @@ All endpoints are under `/api`. Errors always use the same envelope:
   }
 }
 ```
+
+### `GET /api/sample`
+
+Returns a pre-extracted sample profile (`alex-sharma-sample-resume.pdf`) for instant recruiter testing with zero Gemini quota usage.
+
+### `POST /api/extract`
+
+Rate-limited multipart upload (`file`) that validates the PDF, extracts text, runs Gemini structured extraction (with caching and retries), and returns `{ "filename", "profile" }` for user review before rendering.
+
+### `POST /api/render`
+
+Accepts `{ "profile", "template", "accent" }` (`template`: `modern` | `minimal` | `bento`, `accent`: `teal` | `indigo` | `emerald` | `amber` | `rose` | `slate`). Sanitizes the edited profile and renders standalone HTML with zero Gemini API calls.
 
 ### `POST /api/generate`
 
@@ -276,7 +283,8 @@ Returns the same HTML as an attachment named `<slug>-portfolio.html`.
 | `LLM_UNAVAILABLE` | 502 | Gemini request failed (network, quota, safety, server) |
 | `LLM_INVALID_OUTPUT` | 502 | Malformed JSON even after one repair retry |
 | `INSUFFICIENT_DATA` | 422 | The model returned nothing usable (e.g. not a resume) |
-| `INVALID_REQUEST` | 400 | Missing or malformed multipart request |
+| `INVALID_REQUEST` | 400 | Missing/malformed upload or invalid template/accent option |
+| `RATE_LIMITED` | 429 | Extraction rate limit exceeded for the client IP |
 | `PORTFOLIO_NOT_FOUND` | 404 | Unknown/expired in-memory portfolio id |
 | `INTERNAL_ERROR` | 500 | Unexpected server error |
 
@@ -299,14 +307,15 @@ The "do not invent" requirement is enforced at several layers:
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
-# 14 passed
+# 27 passed
 ```
 
 The suite covers:
 
 - text extraction from the full and sparse sample PDFs;
 - scanned, empty, non-PDF, oversized, corrupt, and encrypted files;
-- rendering of all sections, hiding of empty sections, HTML escaping, and unsafe URLs.
+- rendering all 3 templates (`modern`, `minimal`, `bento`) and accent presets, hiding empty sections, HTML escaping, and blocking unsafe URLs;
+- `/api/sample`, `/api/extract`, `/api/render` edit sanitization, `/api/health`, CORS headers, bounded `PortfolioStore` eviction, rate limiting (`429`), Gemini retries, and extraction SHA-256 caching.
 
 Inspect extraction (and optionally the live LLM profile) with the dev CLI:
 
@@ -410,12 +419,9 @@ API after changing `backend/.env` so new settings are loaded.
 ## Known limitations
 
 - No OCR: scanned resumes are rejected with a clear error rather than guessed.
-- Portfolios are ephemeral (in-memory) and there is no auth, rate limiting, or persistence.
+- Portfolios and rate-limit buckets are stored in memory inside the single process (no database or auth).
 - One resume at a time; very long resumes beyond 30k characters are truncated for extraction.
-- Gemini quota and network failures surface as `LLM_UNAVAILABLE`; the UI shows a friendly
-  alert and keeps the selected file ready for retry.
-- Screenshot verification and the fake-Gemini harness are not committed as automated browser
-  tests; only backend `pytest` tests are in the repository.
+- Gemini quota and network failures surface as `LLM_UNAVAILABLE` after bounded retries; the UI preserves the selected file for retry or allows testing with **Try Sample Resume**.
 
 ## Next steps
 

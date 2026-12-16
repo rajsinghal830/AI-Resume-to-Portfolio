@@ -1,26 +1,49 @@
 import { useState } from "react";
 
 import { buildApiUrl } from "../lib/api";
-import type { GenerateResponse } from "../types";
+import type { AccentId, GenerateResponse, TemplateId, UiError } from "../types";
+import { ErrorAlert } from "./ErrorAlert";
 import {
   ArrowLeftIcon,
   DownloadIcon,
+  EditIcon,
   ExternalLinkIcon,
   FileTextIcon,
   MonitorIcon,
   PhoneIcon,
 } from "./Icons";
 import { RawJsonPanel } from "./RawJsonPanel";
+import { ThemeCustomizer } from "./ThemeCustomizer";
 
 type Viewport = "desktop" | "mobile";
 
 type Props = {
   result: GenerateResponse;
   sourceName: string;
+  template: TemplateId;
+  accent: AccentId;
+  isRendering: boolean;
+  error: UiError | null;
+  onTemplateChange: (template: TemplateId) => void;
+  onAccentChange: (accent: AccentId) => void;
+  onEditDetails: () => void;
   onReset: () => void;
+  onDismissError: () => void;
 };
 
-export function PreviewView({ result, sourceName, onReset }: Props) {
+export function PreviewView({
+  result,
+  sourceName,
+  template,
+  accent,
+  isRendering,
+  error,
+  onTemplateChange,
+  onAccentChange,
+  onEditDetails,
+  onReset,
+  onDismissError,
+}: Props) {
   const [viewport, setViewport] = useState<Viewport>("desktop");
   const displayName = result.profile.name?.trim();
   const heading = displayName ? `${displayName}'s portfolio is ready.` : "Your portfolio is ready.";
@@ -42,11 +65,11 @@ export function PreviewView({ result, sourceName, onReset }: Props) {
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
             Built from <span className="font-medium text-body">{sourceName || "your resume"}</span>.
-            Review it below, switch to the mobile layout, or download the standalone HTML file.
+            Switch templates or colors below without re-running AI, inspect mobile layout, or download standalone HTML.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={onReset}
@@ -54,6 +77,15 @@ export function PreviewView({ result, sourceName, onReset }: Props) {
           >
             <ArrowLeftIcon className="h-4 w-4" />
             Upload another
+          </button>
+          <button
+            type="button"
+            onClick={onEditDetails}
+            data-testid="edit-details-button"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-3 text-sm font-semibold text-ink shadow-sm transition hover:border-accent/40 hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper focus-visible:outline-none"
+          >
+            <EditIcon className="h-4 w-4" />
+            Edit details
           </button>
           <a
             href={downloadUrl}
@@ -67,7 +99,23 @@ export function PreviewView({ result, sourceName, onReset }: Props) {
         </div>
       </div>
 
-      <div className="mt-8 overflow-hidden rounded-[1.75rem] border border-line bg-white shadow-[0_28px_70px_-34px_rgba(18,22,29,0.3)]">
+      {error && (
+        <div className="mt-6">
+          <ErrorAlert error={error} onDismiss={onDismissError} />
+        </div>
+      )}
+
+      <div className="mt-6">
+        <ThemeCustomizer
+          template={template}
+          accent={accent}
+          disabled={isRendering}
+          onTemplateChange={onTemplateChange}
+          onAccentChange={onAccentChange}
+        />
+      </div>
+
+      <div className="mt-6 overflow-hidden rounded-[1.75rem] border border-line bg-white shadow-[0_28px_70px_-34px_rgba(18,22,29,0.3)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
@@ -75,7 +123,11 @@ export function PreviewView({ result, sourceName, onReset }: Props) {
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-ink">{result.filename}</p>
-              <p className="text-xs text-muted">Live preview · self-contained HTML</p>
+              <p className="text-xs text-muted">
+                {isRendering
+                  ? "Updating preview…"
+                  : "Live preview · downloaded HTML matches this view"}
+              </p>
             </div>
           </div>
 
@@ -124,7 +176,18 @@ export function PreviewView({ result, sourceName, onReset }: Props) {
           </div>
         </div>
 
-        <div className="bg-[#ecece4] p-2 sm:p-4">
+        <div className="relative bg-[#ecece4] p-2 sm:p-4">
+          {isRendering && (
+            <div
+              aria-live="polite"
+              className="absolute inset-0 z-10 grid place-items-center bg-paper/65 backdrop-blur-[1px]"
+            >
+              <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-xs font-semibold text-ink shadow-sm">
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-accent/25 border-t-accent" />
+                Updating template…
+              </span>
+            </div>
+          )}
           <div
             className={
               viewport === "mobile"
@@ -133,13 +196,16 @@ export function PreviewView({ result, sourceName, onReset }: Props) {
             }
           >
             <iframe
+              key={previewUrl}
               src={previewUrl}
               title={`${displayName ?? "Generated"} portfolio preview`}
               className="block h-[68vh] max-h-[860px] min-h-[520px] w-full border-0 bg-white"
             />
           </div>
           <p className="mt-2 text-center text-[11px] text-muted" aria-live="polite">
-            {viewport === "mobile" ? "Mobile preview · 390 px" : "Desktop preview"}
+            {viewport === "mobile"
+              ? "Mobile preview · 390 px · use the moon/sun button inside the preview to switch Dark / Light mode"
+              : "Desktop preview · use the moon/sun button inside the preview to switch Dark / Light mode"}
           </p>
         </div>
       </div>

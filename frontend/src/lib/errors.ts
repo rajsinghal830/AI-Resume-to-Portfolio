@@ -6,16 +6,17 @@ type ErrorCopy = { title: string; message: string };
 const ERROR_COPY: Record<string, ErrorCopy> = {
   INVALID_FILE_TYPE: {
     title: "That file isn't a PDF",
-    message: "Choose a PDF resume — other file types aren't supported.",
+    message:
+      "Only .pdf resumes with valid PDF headers are supported. Export your resume from Word, Google Docs, or Canva as a PDF and try again.",
   },
   FILE_TOO_LARGE: {
     title: "This PDF is too large",
     message:
-      "Your resume needs to be 5 MB or smaller. Try compressing it or exporting a lighter PDF.",
+      "Your resume needs to be 5 MB or smaller. Compress images or re-export a lighter PDF, then upload it again.",
   },
   EMPTY_FILE: {
     title: "This file is empty",
-    message: "The PDF has no content. Choose a different file.",
+    message: "The selected PDF is 0 bytes. Choose a complete resume PDF or try the sample resume.",
   },
   ENCRYPTED_PDF: {
     title: "This PDF is password-protected",
@@ -29,16 +30,22 @@ const ERROR_COPY: Record<string, ErrorCopy> = {
   NO_TEXT: {
     title: "This PDF has no selectable text",
     message:
-      "It may be a scanned image. Upload a text-based PDF exported from Word, Google Docs, or LaTeX.",
+      "It appears to be a scanned image or flattened graphic. Upload a text-based PDF exported from Word, Google Docs, or LaTeX.",
+  },
+  RATE_LIMITED: {
+    title: "Too many extraction requests",
+    message:
+      "You can keep editing details and switching templates freely — wait a short moment before extracting a new PDF.",
   },
   LLM_NOT_CONFIGURED: {
     title: "AI extraction isn't set up yet",
     message:
-      "The server needs a Gemini API key before it can build portfolios. Add GEMINI_API_KEY to backend/.env and restart the API.",
+      "The server needs a Gemini API key before it can extract PDFs. You can still click Try sample resume to test portfolio generation.",
   },
   LLM_UNAVAILABLE: {
     title: "The AI service didn't respond",
-    message: "Gemini may be busy or temporarily unavailable. Wait a moment and try again.",
+    message:
+      "Gemini is temporarily busy after automatic retries. Wait a moment and click retry, or try the sample resume.",
   },
   LLM_INVALID_OUTPUT: {
     title: "The AI response was incomplete",
@@ -48,25 +55,25 @@ const ERROR_COPY: Record<string, ErrorCopy> = {
   INSUFFICIENT_DATA: {
     title: "Not enough resume content",
     message:
-      "We couldn't find a name plus any education, experience, skills, or projects in this PDF.",
+      "Include at least a name or one education, experience, skill, or project entry before generating.",
   },
   INVALID_REQUEST: {
-    title: "The upload didn't go through",
-    message: "Please choose your PDF again and retry.",
+    title: "The request didn't go through",
+    message: "Please check your uploaded PDF or edited fields and retry.",
   },
   PORTFOLIO_NOT_FOUND: {
     title: "This portfolio is no longer available",
-    message: "It may have expired after a server restart. Upload your resume to generate it again.",
+    message:
+      "It may have expired after a server restart. Click Regenerate or upload your resume again.",
   },
   INTERNAL_ERROR: {
     title: "Something went wrong on our side",
-    message:
-      "Please try again in a moment. If it keeps failing, check the API terminal for details.",
+    message: "Please try again in a moment.",
   },
   NETWORK_ERROR: {
     title: "Can't reach the server",
     message:
-      "Make sure the backend is running on port 8000, then try again.",
+      "The API server isn't responding right now. If it is waking up from idle, wait a few seconds and try again.",
   },
 };
 
