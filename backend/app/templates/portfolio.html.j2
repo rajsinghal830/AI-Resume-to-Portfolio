@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-template="{{ template_id }}" data-accent="{{ accent_id }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -30,6 +30,7 @@
 {% include "partials/_styles-base.css.j2" %}
 {% include "partials/_styles-content.css.j2" %}
 {% include "partials/_styles-responsive.css.j2" %}
+{% include "partials/_styles-templates.css.j2" %}
   </style>
 </head>
 <body>

@@ -1,4 +1,9 @@
-import type { GenerateResponse, HealthResponse } from "../types";
+import type {
+  ExtractResponse,
+  GenerateResponse,
+  HealthResponse,
+  RenderRequest,
+} from "../types";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() ?? "").replace(/\/+$/, "");
 
@@ -53,52 +58,20 @@ async function readApiError(response: Response): Promise<ApiError> {
   );
 }
 
-export async function generatePortfolio(file: File): Promise<GenerateResponse> {
-  const form = new FormData();
-  form.append("file", file, file.name);
-
+async function requestJson<T>(
+  path: string,
+  init: RequestInit,
+  networkMessage: string,
+  invalidJsonMessage: string,
+): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(buildApiUrl("/api/generate"), {
-      method: "POST",
-      body: form,
-      headers: { Accept: "application/json" },
-    });
-  } catch {
-    throw new ApiError(
-      "NETWORK_ERROR",
-      0,
-      "We couldn't reach the server. Check your connection and try again.",
-    );
-  }
-
-  if (!response.ok) {
-    throw await readApiError(response);
-  }
-
-  try {
-    return (await response.json()) as GenerateResponse;
-  } catch {
-    throw new ApiError(
-      "INTERNAL_ERROR",
-      response.status,
-      "We couldn't read the server's response.",
-    );
-  }
-}
-
-export async function checkHealth(signal?: AbortSignal): Promise<HealthResponse> {
-  let response: Response;
-  try {
-    response = await fetch(buildApiUrl("/api/health"), {
-      signal,
-      headers: { Accept: "application/json" },
-    });
+    response = await fetch(buildApiUrl(path), init);
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
       throw error;
     }
-    throw new ApiError("NETWORK_ERROR", 0, "The API is unreachable.");
+    throw new ApiError("NETWORK_ERROR", 0, networkMessage);
   }
 
   if (!response.ok) {
@@ -106,8 +79,60 @@ export async function checkHealth(signal?: AbortSignal): Promise<HealthResponse>
   }
 
   try {
-    return (await response.json()) as HealthResponse;
+    return (await response.json()) as T;
   } catch {
-    throw new ApiError("INTERNAL_ERROR", response.status, "The health check returned invalid JSON.");
+    throw new ApiError("INTERNAL_ERROR", response.status, invalidJsonMessage);
   }
+}
+
+export async function extractResume(file: File): Promise<ExtractResponse> {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  return requestJson<ExtractResponse>(
+    "/api/extract",
+    {
+      method: "POST",
+      body: form,
+      headers: { Accept: "application/json" },
+    },
+    "We couldn't reach the server. Check your connection and try again.",
+    "We couldn't read the server's response.",
+  );
+}
+
+export async function fetchSampleProfile(): Promise<ExtractResponse> {
+  return requestJson<ExtractResponse>(
+    "/api/sample",
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    },
+    "We couldn't load the sample resume right now.",
+    "The sample resume response was invalid.",
+  );
+}
+
+export async function renderPortfolio(payload: RenderRequest): Promise<GenerateResponse> {
+  return requestJson<GenerateResponse>(
+    "/api/render",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+    },
+    "We couldn't reach the server to render your portfolio.",
+    "We couldn't read the rendered portfolio response.",
+  );
+}
+
+export async function checkHealth(signal?: AbortSignal): Promise<HealthResponse> {
+  return requestJson<HealthResponse>(
+    "/api/health",
+    { signal, headers: { Accept: "application/json" } },
+    "The API is unreachable.",
+    "The health check returned invalid JSON.",
+  );
 }

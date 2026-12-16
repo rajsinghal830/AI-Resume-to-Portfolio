@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     max_file_mb: float = 5.0
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     min_text_chars: int = 150
+    llm_timeout_seconds: float = 30.0
+    llm_max_retries: int = 2
+    rate_limit_requests: int = 12
+    rate_limit_window_seconds: int = 60
+    max_stored_portfolios: int = 200
 
     @property
     def max_file_bytes(self) -> int:

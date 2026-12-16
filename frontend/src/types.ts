@@ -60,10 +60,29 @@ export type Profile = {
   achievements: string[];
 };
 
+export type TemplateId = "modern" | "minimal" | "bento";
+
+export type AccentId = "teal" | "indigo" | "emerald" | "amber" | "rose" | "slate";
+
+export type StudioStep = "upload" | "review" | "preview";
+
+export type ExtractResponse = {
+  filename: string;
+  profile: Profile;
+};
+
+export type RenderRequest = {
+  profile: Profile;
+  template: TemplateId;
+  accent: AccentId;
+};
+
 export type GenerateResponse = {
   portfolio_id: string;
   filename: string;
   profile: Profile;
+  template: TemplateId;
+  accent: AccentId;
   preview_url: string;
   download_url: string;
 };
