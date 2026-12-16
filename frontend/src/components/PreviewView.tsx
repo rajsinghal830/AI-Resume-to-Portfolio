@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { buildApiUrl } from "../lib/api";
 import type { GenerateResponse } from "../types";
 import {
   ArrowLeftIcon,
@@ -23,6 +24,8 @@ export function PreviewView({ result, sourceName, onReset }: Props) {
   const [viewport, setViewport] = useState<Viewport>("desktop");
   const displayName = result.profile.name?.trim();
   const heading = displayName ? `${displayName}'s portfolio is ready.` : "Your portfolio is ready.";
+  const previewUrl = buildApiUrl(result.preview_url);
+  const downloadUrl = buildApiUrl(result.download_url);
 
   return (
     <div className="animate-fade-in mx-auto w-full max-w-6xl px-4 pt-8 pb-16 sm:px-6 sm:pt-10 lg:px-8">
@@ -53,7 +56,7 @@ export function PreviewView({ result, sourceName, onReset }: Props) {
             Upload another
           </button>
           <a
-            href={result.download_url}
+            href={downloadUrl}
             download={result.filename}
             data-testid="download-button"
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper focus-visible:outline-none"
@@ -109,7 +112,7 @@ export function PreviewView({ result, sourceName, onReset }: Props) {
             </div>
 
             <a
-              href={result.preview_url}
+              href={previewUrl}
               target="_blank"
               rel="noreferrer"
               title="Open preview in a new tab"
@@ -130,7 +133,7 @@ export function PreviewView({ result, sourceName, onReset }: Props) {
             }
           >
             <iframe
-              src={result.preview_url}
+              src={previewUrl}
               title={`${displayName ?? "Generated"} portfolio preview`}
               className="block h-[68vh] max-h-[860px] min-h-[520px] w-full border-0 bg-white"
             />

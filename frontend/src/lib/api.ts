@@ -1,5 +1,16 @@
 import type { GenerateResponse, HealthResponse } from "../types";
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() ?? "").replace(/\/+$/, "");
+
+/** Resolve a backend API path against VITE_API_BASE_URL when configured. */
+export function buildApiUrl(path: string): string {
+  if (!API_BASE_URL || /^https?:\/\//i.test(path)) {
+    return path;
+  }
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${API_BASE_URL}${normalizedPath}`;
+}
+
 export class ApiError extends Error {
   readonly code: string;
   readonly status: number;
@@ -48,7 +59,7 @@ export async function generatePortfolio(file: File): Promise<GenerateResponse> {
 
   let response: Response;
   try {
-    response = await fetch("/api/generate", {
+    response = await fetch(buildApiUrl("/api/generate"), {
       method: "POST",
       body: form,
       headers: { Accept: "application/json" },
@@ -79,7 +90,10 @@ export async function generatePortfolio(file: File): Promise<GenerateResponse> {
 export async function checkHealth(signal?: AbortSignal): Promise<HealthResponse> {
   let response: Response;
   try {
-    response = await fetch("/api/health", { signal, headers: { Accept: "application/json" } });
+    response = await fetch(buildApiUrl("/api/health"), {
+      signal,
+      headers: { Accept: "application/json" },
+    });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
       throw error;

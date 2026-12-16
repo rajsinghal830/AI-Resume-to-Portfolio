@@ -170,8 +170,14 @@ The generated portfolio itself (real Jinja2 template rendered from `profile_full
 | `MAX_FILE_MB` | `5` | Maximum accepted upload size |
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins |
 | `MIN_TEXT_CHARS` | `150` | Below this, a PDF is treated as scanned/empty |
+| `VITE_API_BASE_URL` | *(empty — uses Vite proxy)* | Frontend build-time origin of the deployed backend (e.g. `https://your-api.onrender.com`) |
 
-No secrets are committed; `backend/.env` is git-ignored.
+No secrets are committed; `backend/.env` and `frontend/.env*` (except `.env.example`) are git-ignored.
+
+## Deployment (Render + Vercel)
+
+- **Backend (Render):** `render.yaml` configures a Python Web Service with `rootDir: backend`, build command `pip install --upgrade pip && pip install -r requirements.txt`, start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, Python `3.13.5` (`backend/.python-version`), and health check `/api/health`. Set `GEMINI_API_KEY` and `CORS_ORIGINS` (your Vercel URL) in the Render dashboard.
+- **Frontend (Vercel):** Set Root Directory to `frontend`, Framework Preset to `Vite`, Build Command to `npm run build`, Output Directory to `dist`, and `VITE_API_BASE_URL` to your Render backend URL.
 
 ## API reference
 
