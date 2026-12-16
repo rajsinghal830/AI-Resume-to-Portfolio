@@ -176,8 +176,28 @@ No secrets are committed; `backend/.env` and `frontend/.env*` (except `.env.exam
 
 ## Deployment (Render + Vercel)
 
-- **Backend (Render):** `render.yaml` configures a Python Web Service with `rootDir: backend`, build command `pip install --upgrade pip && pip install -r requirements.txt`, start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, Python `3.13.5` (`backend/.python-version`), and health check `/api/health`. Set `GEMINI_API_KEY` and `CORS_ORIGINS` (your Vercel URL) in the Render dashboard.
-- **Frontend (Vercel):** Set Root Directory to `frontend`, Framework Preset to `Vite`, Build Command to `npm run build`, Output Directory to `dist`, and `VITE_API_BASE_URL` to your Render backend URL.
+### Live URLs
+
+- **Live Frontend (Vercel):** https://ai-resume-to-portfolio-three.vercel.app
+- **Live Backend (Render):** https://ai-resume-to-portfolio-api.onrender.com
+- **Backend Health Check:** https://ai-resume-to-portfolio-api.onrender.com/api/health
+
+### Architecture & Configuration
+
+```
+Browser → Vercel (React + Vite static bundle, VITE_API_BASE_URL)
+        → Render (FastAPI single-worker Python 3.13.5 service, CORS-restricted)
+        → Google Gemini API (structured JSON extraction) + Jinja2 HTML rendering
+```
+
+- **Backend (Render Free Web Service):** Configured via [render.yaml](render.yaml) with `rootDir: backend`, build command `pip install --upgrade pip && pip install -r requirements.txt`, start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT` (single worker so `PortfolioStore` remains consistent in memory), Python `3.13.5` ([backend/.python-version](backend/.python-version)), and health check `/api/health`. `GEMINI_API_KEY` is stored as a private environment variable in Render, and `CORS_ORIGINS` allows `https://ai-resume-to-portfolio-three.vercel.app` plus localhost Vite dev origins.
+- **Frontend (Vercel Hobby):** Configured with root directory `frontend`, framework preset `Vite`, build command `npm run build`, output directory `dist`, and `VITE_API_BASE_URL=https://ai-resume-to-portfolio-api.onrender.com`.
+
+### Production Limitations (Free Tier)
+
+- **Cold starts:** Render's free web service spins down after ~15 minutes of inactivity; the first request after idle may take 30–60 seconds while the container wakes (`API offline` or initial check clears once awake).
+- **In-memory portfolio storage:** `PortfolioStore` keeps generated HTML in memory inside the single Uvicorn worker rather than a database. Container restarts or spin-downs clear stored `portfolio_id` preview/download links (`PORTFOLIO_NOT_FOUND`), so download the standalone `*-portfolio.html` file while the session is active.
+- **Gemini API availability:** Transient upstream Gemini `5xx` errors or free-tier rate/quota limits are caught and surfaced as `LLM_UNAVAILABLE` (HTTP `502`) with the selected PDF preserved for immediate retry.
 
 ## API reference
 
