@@ -13,13 +13,19 @@ export function formatBytes(bytes: number): string {
     return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB`;
   }
   const mb = bytes / (1024 * 1024);
-  // Keep just enough precision: "5 MB", "5.01 MB", "12.4 MB".
   const rounded = mb >= 10 ? mb.toFixed(1) : mb.toFixed(2);
   return `${rounded.replace(/\.?0+$/, "")} MB`;
 }
 
-/** Client-side guard so obvious mistakes never need a round-trip to the API. */
-export function validateResumeFile(file: File): UiError | null {
+export function multipleFilesError(): UiError {
+  return clientError(
+    "MULTIPLE_FILES",
+    "Drop or select a single PDF resume at a time.",
+  );
+}
+
+/** Synchronous metadata check followed by %PDF- magic-byte header inspection. */
+export async function validateResumeFile(file: File): Promise<UiError | null> {
   const name = file.name || "This file";
 
   if (file.size === 0) {
@@ -39,6 +45,22 @@ export function validateResumeFile(file: File): UiError | null {
     return clientError(
       "FILE_TOO_LARGE",
       `"${name}" is ${formatBytes(file.size)} — the limit is ${MAX_FILE_MB} MB.`,
+    );
+  }
+
+  try {
+    const headBytes = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
+    const headerText = new TextDecoder("latin1").decode(headBytes);
+    if (!headerText.includes("%PDF-")) {
+      return clientError(
+        "INVALID_FILE_TYPE",
+        `"${name}" does not have a valid PDF signature (%PDF-). Please export a real PDF.`,
+      );
+    }
+  } catch {
+    return clientError(
+      "CORRUPT_PDF",
+      `Could not read "${name}" in the browser. Please choose the file again.`,
     );
   }
 

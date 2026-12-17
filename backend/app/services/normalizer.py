@@ -190,9 +190,16 @@ def _label_from_url(url: str) -> str:
     return host or "Link"
 
 
+def _email(value: str | None) -> str | None:
+    email = _text(value)
+    if not email or re.search(r"\s", email) or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        return None
+    return email
+
+
 def _contact(raw: LLMProfile) -> Contact | None:
     contact = Contact(
-        email=_text(raw.contact.email),
+        email=_email(raw.contact.email),
         phone=_text(raw.contact.phone),
         location=_text(raw.contact.location),
     )

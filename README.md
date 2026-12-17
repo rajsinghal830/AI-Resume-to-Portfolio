@@ -121,8 +121,8 @@ Production build check: `npm run build` (runs `tsc --noEmit` and Vite's producti
 
 ### Using the app
 
-1. Check the pill in the header: **AI ready** means the API is reachable and `GEMINI_API_KEY`
-   is configured.
+1. Check the pill in the header: **Backend ready** means the API is reachable and
+   `GEMINI_API_KEY` is configured (live Gemini availability depends on upstream service).
 2. Drop a PDF onto the upload zone (or click **browse files**), or click **Try Sample Resume
    (Instant Demo)** to load a sample profile immediately without using AI quota.
 3. On **Review & Edit**, inspect or edit any extracted section, choose a template (**Modern
@@ -284,7 +284,11 @@ Returns the same HTML as an attachment named `<slug>-portfolio.html`.
 | `LLM_INVALID_OUTPUT` | 502 | Malformed JSON even after one repair retry |
 | `INSUFFICIENT_DATA` | 422 | The model returned nothing usable (e.g. not a resume) |
 | `INVALID_REQUEST` | 400 | Missing/malformed upload or invalid template/accent option |
+| `MULTIPLE_FILES` | 400 | More than one file uploaded in a single request |
+| `INVALID_RESUME` | 422 | Uploaded PDF is not a resume/CV (e.g. invoice, paper, book) |
 | `RATE_LIMITED` | 429 | Extraction rate limit exceeded for the client IP |
+| `LLM_QUOTA_EXCEEDED` | 429 | Gemini API quota temporarily exhausted |
+| `LLM_TIMEOUT` | 504 | Upstream Gemini API request timed out |
 | `PORTFOLIO_NOT_FOUND` | 404 | Unknown/expired in-memory portfolio id |
 | `INTERNAL_ERROR` | 500 | Unexpected server error |
 
@@ -307,15 +311,15 @@ The "do not invent" requirement is enforced at several layers:
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
-# 27 passed
+# 40 passed
 ```
 
 The suite covers:
 
-- text extraction from the full and sparse sample PDFs;
-- scanned, empty, non-PDF, oversized, corrupt, and encrypted files;
-- rendering all 3 templates (`modern`, `minimal`, `bento`) and accent presets, hiding empty sections, HTML escaping, and blocking unsafe URLs;
-- `/api/sample`, `/api/extract`, `/api/render` edit sanitization, `/api/health`, CORS headers, bounded `PortfolioStore` eviction, rate limiting (`429`), Gemini retries, and extraction SHA-256 caching.
+- text extraction from the full and sparse sample PDFs, plus symbol-only / scanned / empty / non-PDF / oversized / corrupt / encrypted / multi-file rejections;
+- single-call non-resume classification (`INVALID_RESUME`), prompt-injection delimiter escaping, malformed JSON repair, and Gemini timeout / quota / invalid-key mapping;
+- rendering all 3 templates (`modern`, `minimal`, `bento`) and accent presets with extreme Unicode/long-token overflow guards, hiding empty sections, HTML escaping, and blocking unsafe URLs;
+- `/api/sample`, `/api/extract`, `/api/render` edit sanitization, `/api/health`, CORS headers, Unicode-safe download filenames, bounded `PortfolioStore` eviction, rate limiting (`429`), Gemini retries, and TTL-bounded SHA-256 caching.
 
 Inspect extraction (and optionally the live LLM profile) with the dev CLI:
 
@@ -367,7 +371,7 @@ at 1440 px and 390 px in both themes:
 - **Contrast:** all foreground/background token pairs pass WCAG AA (lowest 5.09:1).
 - **Self-contained audit:** 0 external scripts, stylesheets, `@import`s, or asset URLs.
 
-`pytest -q` passes all 14 backend tests after the redesign.
+`pytest -q` passes all 40 backend tests.
 
 > The Playwright script and fake-Gemini harness are temporary verification tools and are not
 > part of the repository. The LLM path was exercised end-to-end with a scripted fake response

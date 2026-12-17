@@ -1,10 +1,12 @@
 from functools import lru_cache
 import json
 from pathlib import Path
+import unicodedata
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
 from app.config import get_settings
 from app.core.exceptions import AppError
@@ -49,17 +51,32 @@ def sample_resume() -> dict:
     }
 
 
+async def _ensure_single_file(request: Request) -> None:
+    form = await request.form()
+    if len(form.getlist("file")) > 1:
+        raise AppError(
+            "MULTIPLE_FILES",
+            400,
+            "Please upload only one PDF file at a time.",
+        )
+
+
 @router.post("/extract", dependencies=[Depends(enforce_extraction_rate_limit)])
-def extract(file: UploadFile = File(...)) -> dict:
+async def extract(request: Request, file: UploadFile = File(...)) -> dict:
     """Validate and extract structured profile JSON without rendering yet."""
+    await _ensure_single_file(request)
     settings = get_settings()
     data = file.file.read(settings.max_file_bytes + 1)
-    extracted = extract_text(file.filename, data)
-    profile = extract_profile(extracted.text)
-    return {
-        "filename": file.filename or "resume.pdf",
-        "profile": profile.model_dump(mode="json"),
-    }
+
+    def _run() -> dict:
+        extracted = extract_text(file.filename, data)
+        profile = extract_profile(extracted.text)
+        return {
+            "filename": file.filename or "resume.pdf",
+            "profile": profile.model_dump(mode="json"),
+        }
+
+    return await run_in_threadpool(_run)
 
 
 @router.post("/render")
@@ -76,18 +93,24 @@ def render(payload: RenderRequest) -> dict:
 
 
 @router.post("/generate", dependencies=[Depends(enforce_extraction_rate_limit)])
-def generate(
+async def generate(
+    request: Request,
     file: UploadFile = File(...),
     template: TemplateId = Form("modern"),
     accent: AccentId = Form("teal"),
 ) -> dict:
+    await _ensure_single_file(request)
     settings = get_settings()
 
     # Read at most limit + 1 bytes so an enormous upload cannot exhaust memory.
     data = file.file.read(settings.max_file_bytes + 1)
-    extracted = extract_text(file.filename, data)
-    profile = extract_profile(extracted.text)
-    return _store_rendered_portfolio(profile, template, accent)
+
+    def _run() -> dict:
+        extracted = extract_text(file.filename, data)
+        profile = extract_profile(extracted.text)
+        return _store_rendered_portfolio(profile, template, accent)
+
+    return await run_in_threadpool(_run)
 
 
 @router.get("/portfolio/{portfolio_id}/preview", response_class=HTMLResponse)
@@ -142,9 +165,15 @@ def _get_portfolio(portfolio_id: str):
 
 def build_download_filename(profile: Profile) -> str:
     if profile.name:
+        ascii_name = (
+            unicodedata.normalize("NFKD", profile.name)
+            .encode("ascii", "ignore")
+            .decode("ascii")
+            .lower()
+        )
         slug = "".join(
-            character if character.isalnum() else "-"
-            for character in profile.name.lower()
+            character if character.isascii() and character.isalnum() else "-"
+            for character in ascii_name
         )
         slug = "-".join(part for part in slug.split("-") if part)[:60]
     else:

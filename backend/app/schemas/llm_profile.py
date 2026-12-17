@@ -84,6 +84,17 @@ class LLMCertificationItem(BaseModel):
 
 
 class LLMProfile(BaseModel):
+    is_resume: bool = Field(
+        default=True,
+        description="True if the document is a resume or CV (including student, fresher, "
+        "experienced, or incomplete resumes). False if it is an unrelated document such as "
+        "a research paper, invoice, bank statement, assignment, book, or standalone certificate.",
+    )
+    rejection_reason: str = Field(
+        default="",
+        description="When is_resume is false, a concise 1-sentence reason identifying what kind "
+        "of non-resume document this is. Empty string when is_resume is true.",
+    )
     name: str = Field(
         default="",
         description="Candidate's full name exactly as written in the resume header. Never a company name.",

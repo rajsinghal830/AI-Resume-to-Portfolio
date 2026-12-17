@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, DragEvent, FormEvent } from "react";
 
 import type { HealthState, UiError } from "../types";
-import { formatBytes, MAX_FILE_MB, validateResumeFile } from "../lib/validation";
+import {
+  formatBytes,
+  MAX_FILE_MB,
+  multipleFilesError,
+  validateResumeFile,
+} from "../lib/validation";
 import { ErrorAlert } from "./ErrorAlert";
 import { ProgressPanel } from "./ProgressPanel";
 import {
@@ -48,6 +53,7 @@ export function UploadView({
   const [isDragging, setIsDragging] = useState(false);
   const [step, setStep] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const selectionSeq = useRef(0);
 
   // The backend is a single request, so progress is time-based. It stops on the last step.
   useEffect(() => {
@@ -65,12 +71,16 @@ export function UploadView({
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [isGenerating]);
 
-  function acceptFile(file: File) {
-    if (isGenerating) {
+  async function acceptFile(file: File) {
+    if (isGenerating || isLoadingSample) {
       return;
     }
 
-    const validationError = validateResumeFile(file);
+    const token = ++selectionSeq.current;
+    const validationError = await validateResumeFile(file);
+    if (token !== selectionSeq.current) {
+      return;
+    }
     if (validationError) {
       setSelectedFile(null);
       onValidationError(validationError);
@@ -82,9 +92,12 @@ export function UploadView({
   }
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (file) {
-      acceptFile(file);
+    const files = event.target.files;
+    if (files && files.length > 1) {
+      setSelectedFile(null);
+      onValidationError(multipleFilesError());
+    } else if (files?.[0]) {
+      void acceptFile(files[0]);
     }
     // Reset so choosing the same file again still fires onChange.
     event.target.value = "";
@@ -111,9 +124,14 @@ export function UploadView({
   function handleDrop(event: DragEvent<HTMLButtonElement>) {
     event.preventDefault();
     setIsDragging(false);
-    const file = event.dataTransfer.files?.[0];
-    if (file) {
-      acceptFile(file);
+    const files = event.dataTransfer.files;
+    if (files.length > 1) {
+      setSelectedFile(null);
+      onValidationError(multipleFilesError());
+      return;
+    }
+    if (files[0]) {
+      void acceptFile(files[0]);
     }
   }
 

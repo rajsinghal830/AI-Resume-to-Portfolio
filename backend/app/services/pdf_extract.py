@@ -93,7 +93,8 @@ def extract_text(filename: str | None, data: bytes) -> ExtractedPdf:
         document.close()
 
     text = _clean_text("\n\n".join(pages))
-    if len(text) < settings.min_text_chars:
+    alnum_chars = sum(character.isalnum() for character in text)
+    if len(text) < settings.min_text_chars or alnum_chars < min(80, settings.min_text_chars):
         raise AppError(
             "NO_TEXT",
             422,

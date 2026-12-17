@@ -198,3 +198,78 @@ def test_portfolio_store_evicts_oldest_when_full() -> None:
     assert bounded.get(id1) is None
     assert bounded.get(id2) is not None
     assert bounded.get(id3) is not None
+
+
+def test_multiple_files_in_extract_are_rejected() -> None:
+    extraction_rate_limiter.reset()
+    client = TestClient(app)
+    pdf_bytes = (SAMPLES / "full_resume.pdf").read_bytes()
+    response = client.post(
+        "/api/extract",
+        files=[
+            ("file", ("one.pdf", pdf_bytes, "application/pdf")),
+            ("file", ("two.pdf", pdf_bytes, "application/pdf")),
+        ],
+    )
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "MULTIPLE_FILES"
+
+
+def test_render_sanitizes_invalid_email_and_unsafe_links() -> None:
+    client = TestClient(app)
+    res = client.post(
+        "/api/render",
+        json={
+            "profile": {
+                "name": "Jane Doe",
+                "contact": {"email": "not-an-email", "phone": None, "location": "Kota"},
+                "links": [
+                    {"label": "Bad", "url": "javascript:alert(1)"},
+                    {"label": "Good", "url": "github.com/janedoe"},
+                ],
+            },
+            "template": "minimal",
+            "accent": "emerald",
+        },
+    )
+    assert res.status_code == 200
+    profile = res.json()["profile"]
+    assert profile["contact"]["email"] is None
+    assert profile["contact"]["location"] == "Kota"
+    assert len(profile["links"]) == 1
+    assert profile["links"][0]["url"] == "https://github.com/janedoe"
+
+
+def test_expired_portfolio_returns_404_portfolio_not_found() -> None:
+    client = TestClient(app)
+    for suffix in ("preview", "download"):
+        res = client.get(f"/api/portfolio/nonexistent123/{suffix}")
+        assert res.status_code == 404
+        assert res.json()["error"]["code"] == "PORTFOLIO_NOT_FOUND"
+
+
+def test_download_handles_unicode_and_emoji_names_safely() -> None:
+    client = TestClient(app)
+    res = client.post(
+        "/api/render",
+        json={
+            "profile": {"name": "Alex Müller-Łukasiewicz 🚀"},
+            "template": "modern",
+            "accent": "teal",
+        },
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["filename"].isascii()
+    assert data["filename"].endswith("-portfolio.html")
+
+    dl = client.get(data["download_url"])
+    assert dl.status_code == 200
+    assert data["filename"] in dl.headers.get("content-disposition", "")
+
+    emoji_only = client.post(
+        "/api/render",
+        json={"profile": {"name": "🚀✨", "headline": "Developer"}},
+    )
+    assert emoji_only.status_code == 200
+    assert emoji_only.json()["filename"] == "resume-portfolio.html"

@@ -9,6 +9,15 @@ const ERROR_COPY: Record<string, ErrorCopy> = {
     message:
       "Only .pdf resumes with valid PDF headers are supported. Export your resume from Word, Google Docs, or Canva as a PDF and try again.",
   },
+  MULTIPLE_FILES: {
+    title: "Only one resume at a time",
+    message: "Please select or drop a single PDF resume file.",
+  },
+  INVALID_RESUME: {
+    title: "This PDF doesn't look like a resume",
+    message:
+      "Upload a student, fresher, or experienced CV/resume. Invoices, research papers, bank statements, books, and standalone certificates are not accepted.",
+  },
   FILE_TOO_LARGE: {
     title: "This PDF is too large",
     message:
@@ -46,6 +55,16 @@ const ERROR_COPY: Record<string, ErrorCopy> = {
     title: "The AI service didn't respond",
     message:
       "Gemini is temporarily busy after automatic retries. Wait a moment and click retry, or try the sample resume.",
+  },
+  LLM_QUOTA_EXCEEDED: {
+    title: "AI quota temporarily exhausted",
+    message:
+      "The Gemini free-tier quota limit was reached. Wait a minute and retry, or click Try Sample Resume.",
+  },
+  LLM_TIMEOUT: {
+    title: "AI extraction timed out",
+    message:
+      "The AI model took too long to respond. Click retry — your selected file is still ready.",
   },
   LLM_INVALID_OUTPUT: {
     title: "The AI response was incomplete",

@@ -85,3 +85,42 @@ def test_render_supports_all_templates_and_accents() -> None:
         assert 'data-accent="indigo"' in html
         assert "#4338ca" in html
         assert "Alex Sharma" in html
+
+
+def test_edge_case_profiles_render_across_all_three_templates() -> None:
+    student_minimal = Profile.model_validate(
+        {
+            "name": "Aarav Müller-Łukasiewicz & <Team> 🚀 " + ("LongNameToken" * 4),
+            "headline": "Computer Science Undergraduate & Open-Source Contributor",
+            "about": None,
+            "contact": None,
+            "links": [{"label": "Very Long Portfolio Documentation Link Label " * 2, "url": "https://example.com"}],
+            "education": [
+                {
+                    "institution": "IIIT Kota",
+                    "degree": "B.Tech CSE",
+                    "start": "2023",
+                    "end": "2027",
+                }
+            ],
+            "experience": [],
+            "projects": [],
+            "skills": [
+                {
+                    "category": "Core",
+                    "items": [f"Skill_{i}" for i in range(25)] + ["SuperLongUnbrokenSkillToken_" + "x" * 40],
+                }
+            ],
+        }
+    )
+
+    for template_id in ("modern", "minimal", "bento"):
+        html = render_portfolio(student_minimal, template=template_id, accent="rose")
+        assert f'data-template="{template_id}"' in html
+        assert "hero__inner--solo" in html
+        assert 'id="experience"' not in html
+        assert 'id="projects"' not in html
+        assert 'id="about"' not in html
+        assert "&lt;Team&gt;" in html
+        assert "Aarav Müller-Łukasiewicz" in html
+        assert "overflow-wrap: anywhere" in html
