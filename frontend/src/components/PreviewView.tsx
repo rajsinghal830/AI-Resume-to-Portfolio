@@ -27,6 +27,7 @@ type Props = {
   onTemplateChange: (template: TemplateId) => void;
   onAccentChange: (accent: AccentId) => void;
   onEditDetails: () => void;
+  onRegenerate: () => void;
   onReset: () => void;
   onDismissError: () => void;
 };
@@ -41,6 +42,7 @@ export function PreviewView({
   onTemplateChange,
   onAccentChange,
   onEditDetails,
+  onRegenerate,
   onReset,
   onDismissError,
 }: Props) {
@@ -100,8 +102,18 @@ export function PreviewView({
       </div>
 
       {error && (
-        <div className="mt-6">
+        <div className="mt-6 space-y-2">
           <ErrorAlert error={error} onDismiss={onDismissError} />
+          {error.code === "PORTFOLIO_NOT_FOUND" && (
+            <button
+              type="button"
+              disabled={isRendering}
+              onClick={onRegenerate}
+              className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-60"
+            >
+              Regenerate preview now
+            </button>
+          )}
         </div>
       )}
 

@@ -39,27 +39,42 @@ export default function App() {
   const [error, setError] = useState<UiError | null>(null);
   const inFlight = useRef(false);
 
-  useEffect(() => {
-    let active = true;
+  const healthAbortRef = useRef<AbortController | null>(null);
+
+  const runHealthCheck = useCallback((retryOnColdStart = false) => {
+    healthAbortRef.current?.abort();
     const controller = new AbortController();
+    healthAbortRef.current = controller;
+    setHealth({ status: "loading" });
 
     checkHealth(controller.signal)
       .then((data) => {
-        if (active) {
+        if (!controller.signal.aborted) {
           setHealth({ status: "online", llmConfigured: Boolean(data.llm_configured) });
         }
       })
-      .catch(() => {
-        if (active) {
-          setHealth({ status: "offline" });
+      .catch((caught) => {
+        if (controller.signal.aborted || (caught instanceof DOMException && caught.name === "AbortError")) {
+          return;
         }
+        if (retryOnColdStart) {
+          window.setTimeout(() => {
+            if (!controller.signal.aborted) {
+              runHealthCheck(false);
+            }
+          }, 3500);
+          return;
+        }
+        setHealth({ status: "offline" });
       });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
   }, []);
+
+  useEffect(() => {
+    runHealthCheck(true);
+    return () => {
+      healthAbortRef.current?.abort();
+    };
+  }, [runHealthCheck]);
 
   // Dropping a file outside the drop zone should never navigate away from the app.
   useEffect(() => {
@@ -224,7 +239,11 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header health={health} onHome={step !== "upload" ? handleReset : () => undefined} />
+      <Header
+        health={health}
+        onHome={step !== "upload" ? handleReset : () => undefined}
+        onRetryHealth={() => runHealthCheck(false)}
+      />
       <StepIndicator
         current={step}
         canReview={profile !== null}
@@ -245,6 +264,7 @@ export default function App() {
             onTemplateChange={handlePreviewTemplateChange}
             onAccentChange={handlePreviewAccentChange}
             onEditDetails={() => handleStepSelect("review")}
+            onRegenerate={handleGenerateFromReview}
             onReset={handleReset}
             onDismissError={dismissError}
           />

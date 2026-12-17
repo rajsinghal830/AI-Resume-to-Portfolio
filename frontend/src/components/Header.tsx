@@ -4,9 +4,10 @@ import { HealthPill } from "./HealthPill";
 type Props = {
   health: HealthState;
   onHome: () => void;
+  onRetryHealth: () => void;
 };
 
-export function Header({ health, onHome }: Props) {
+export function Header({ health, onHome, onRetryHealth }: Props) {
   return (
     <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
@@ -30,7 +31,7 @@ export function Header({ health, onHome }: Props) {
           </span>
         </button>
 
-        <HealthPill health={health} />
+        <HealthPill health={health} onRetry={onRetryHealth} />
       </div>
     </header>
   );

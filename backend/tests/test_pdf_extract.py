@@ -83,3 +83,16 @@ def test_encrypted_pdf_is_rejected(tmp_path: Path) -> None:
     with pytest.raises(AppError) as excinfo:
         extract_text("locked.pdf", path.read_bytes())
     assert excinfo.value.code == "ENCRYPTED_PDF"
+
+
+def test_symbol_only_pdf_is_rejected(tmp_path: Path) -> None:
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), (".... ---- ____ **** //// " * 15))
+    path = tmp_path / "symbols.pdf"
+    doc.save(str(path))
+    doc.close()
+
+    with pytest.raises(AppError) as excinfo:
+        extract_text("symbols.pdf", path.read_bytes())
+    assert excinfo.value.code == "NO_TEXT"

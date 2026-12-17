@@ -1,4 +1,4 @@
-"""Gemini extraction with structured output, bounded retries, caching, and typed errors."""
+"""Gemini extraction with single-call resume validation, bounded retries, caching, and typed errors."""
 
 from collections import OrderedDict
 import hashlib
@@ -22,9 +22,10 @@ MAX_RESUME_CHARS = 30_000
 MAX_OUTPUT_TOKENS = 8192
 _CACHE_MAX_ITEMS = 32
 _CACHE_TTL_SECONDS = 600.0
+_PROMPT_HASH = hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest()[:12]
 
 _cache_lock = Lock()
-_extraction_cache: OrderedDict[tuple[str, str], tuple[float, Profile]] = OrderedDict()
+_extraction_cache: OrderedDict[tuple[str, str, str], tuple[float, Profile]] = OrderedDict()
 
 
 def clear_extraction_cache() -> None:
@@ -34,11 +35,11 @@ def clear_extraction_cache() -> None:
 
 
 def extract_profile(resume_text: str, settings: Settings | None = None) -> Profile:
-    """Turn resume text into a clean Profile, or raise AppError.
+    """Classify and turn resume text into a clean Profile, or raise AppError.
 
-    Uses a bounded SHA-256 cache to skip duplicate Gemini calls for identical text.
-    Transient upstream errors are retried with bounded exponential backoff, and
-    malformed JSON gets one schema-repair retry.
+    Uses a bounded TTL SHA-256 cache to skip duplicate Gemini calls for identical
+    resume text. Transient upstream errors are retried with bounded exponential
+    backoff, and malformed JSON gets one schema-repair retry.
     """
     settings = settings or get_settings()
     if not settings.gemini_api_key:
@@ -50,7 +51,11 @@ def extract_profile(resume_text: str, settings: Settings | None = None) -> Profi
         )
 
     text = resume_text[:MAX_RESUME_CHARS]
-    cache_key = (hashlib.sha256(text.encode("utf-8")).hexdigest(), settings.gemini_model)
+    cache_key = (
+        hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        settings.gemini_model,
+        _PROMPT_HASH,
+    )
     now = time.monotonic()
     with _cache_lock:
         expired_keys = [k for k, (expires_at, _) in _extraction_cache.items() if expires_at <= now]
@@ -86,6 +91,16 @@ def extract_profile(resume_text: str, settings: Settings | None = None) -> Profi
                 "The AI returned an unexpected response. Please try again.",
             ) from None
 
+    if not llm_profile.is_resume:
+        reason = llm_profile.rejection_reason.strip()
+        raise AppError(
+            "INVALID_RESUME",
+            422,
+            "This PDF does not appear to be a resume or CV.",
+            details=reason
+            or "Upload a student, fresher, or experienced resume. Invoices, research papers, bank statements, books, and standalone certificates are not accepted.",
+        )
+
     profile = normalize(llm_profile)
     if not is_meaningful(profile):
         raise AppError(
@@ -114,6 +129,42 @@ def _is_retryable_error(exc: Exception) -> bool:
     return isinstance(exc, (httpx.TimeoutException, httpx.TransportError, TimeoutError, OSError))
 
 
+def _map_provider_error(exc: Exception) -> AppError:
+    if isinstance(exc, genai_errors.ClientError):
+        if exc.code == 429:
+            return AppError(
+                "LLM_QUOTA_EXCEEDED",
+                429,
+                "The AI extraction quota is temporarily exhausted. Please wait a minute and try again.",
+                details="You can still use Try Sample Resume while quota resets.",
+            )
+        msg = f"{exc.status or ''} {exc.message or ''}".lower()
+        if exc.code in (401, 403) or (
+            exc.code == 400 and any(tok in msg for tok in ("api key", "api_key", "permission", "unauthenticated"))
+        ):
+            return AppError(
+                "LLM_NOT_CONFIGURED",
+                503,
+                "AI extraction credentials are invalid or unauthorized on the server.",
+                details="Verify GEMINI_API_KEY configuration on the server.",
+            )
+
+    if isinstance(exc, (httpx.TimeoutException, TimeoutError)):
+        return AppError(
+            "LLM_TIMEOUT",
+            504,
+            "AI extraction timed out. Please try again.",
+            details="The upstream model took too long to respond.",
+        )
+
+    return AppError(
+        "LLM_UNAVAILABLE",
+        502,
+        "The AI service is unavailable right now. Please try again in a minute.",
+        details=exc.__class__.__name__,
+    )
+
+
 def _generate(client: genai.Client, settings: Settings, prompt: str) -> str:
     max_attempts = 1 + max(0, settings.llm_max_retries)
     response = None
@@ -135,12 +186,7 @@ def _generate(client: genai.Client, settings: Settings, prompt: str) -> str:
         except Exception as exc:
             should_retry = _is_retryable_error(exc) and (attempt + 1 < max_attempts)
             if not should_retry:
-                raise AppError(
-                    "LLM_UNAVAILABLE",
-                    502,
-                    "The AI service is unavailable right now. Please try again in a minute.",
-                    details=exc.__class__.__name__,
-                ) from None
+                raise _map_provider_error(exc) from None
             time.sleep(0.8 * (2**attempt))
 
     try:
